@@ -1,0 +1,46 @@
+# Sentiment Analysis Agent — central configuration.
+# Paths are relative to the project root unless absolute.
+
+paths:
+  twcs_raw_csv: data/raw/twcs/extracted/twcs/twcs.csv      # read-only original
+  twcs_customer_messages: data/processed/twcs_customer_messages.parquet
+  twcs_research_sample: data/processed/twcs_research_sample.parquet
+  synthetic_tickets: data/synthetic/itsm_tickets.csv
+  database: data/db/sentiment_agent.db
+  annotations_dir: data/annotations
+  reports_dir: reports
+  logs_dir: logs
+
+model:
+  # Pretrained, NOT fine-tuned. 3 classes: negative / neutral / positive.
+  name: cardiffnlp/twitter-roberta-base-sentiment-latest
+  # Optional local copy (used if it exists; otherwise `name` is loaded from the Hugging Face hub).
+  local_path: null   # set SA_MODEL_PATH to use a local model directory
+  max_length: 256
+  batch_size: 32
+  # If the transformer cannot be loaded, fall back to VADER (recorded in every prediction).
+  allow_fallback: true
+
+dissatisfaction:
+  # "highly_unsatisfied" is a heuristic layer on top of a NEGATIVE model prediction.
+  # It is a hypothesis to be validated against human labels — not an established class.
+  strong_negative_prob: 0.85     # p(negative) at or above this counts as one signal
+  min_signals: 2                 # signals needed to escalate negative -> highly_unsatisfied
+
+twcs:
+  research_sample_size: 6000     # representative random sample of customer messages (scored)
+  random_seed: 20261130
+
+tickets:
+  n_tickets: 1000
+  random_seed: 20261130
+  start_date: "2026-06-01"
+  end_date: "2026-11-30"
+
+annotation:
+  random_n: 300        # representative subset (supports population-level estimates)
+  enriched_n: 200      # oversampled rare/ambiguous cases (NOT representative)
+  random_seed: 20261130
+
+analytics:
+  n_issue_clusters: 12

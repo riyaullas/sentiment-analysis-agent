@@ -1,0 +1,16 @@
+[server]
+headless = true
+enableXsrfProtection = true
+enableCORS = true
+maxUploadSize = 1          # no upload features are exposed; keep the limit minimal
+fileWatcherType = "none"   # production: no hot reload
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"     # hide developer options from public visitors
+showErrorDetails = "none"  # do not leak stack traces to visitors
+
+[theme]
+primaryColor = "#c0392b"

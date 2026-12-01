@@ -1,0 +1,15 @@
+# Never ship raw/local research data, secrets or dev artefacts in the image.
+data/
+logs/
+reports/
+docs/evidence/
+tests/
+.git
+.github
+.venv
+venv
+__pycache__/
+*.pyc
+.env
+.env.*
+*.zip

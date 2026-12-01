@@ -1,0 +1,783 @@
+{
+  "generated_at": "2026-12-01T14:11:51+00:00",
+  "dataset": "Customer Support on Twitter (TWCS), Kaggle v10, DOI 10.34740/kaggle/dsv/8841",
+  "licence": "CC BY-NC-SA 4.0 - aggregate statistics only; no tweet text is published",
+  "sample": {
+    "design": "simple random sample of customer conversation-opening tweets with a resolved brand, created 2017-10-01..2017-12-03",
+    "n_scored": 6000,
+    "n_loaded": 6000
+  },
+  "model": {
+    "model_name": "cardiffnlp/twitter-roberta-base-sentiment-latest (pretrained, not fine-tuned)",
+    "rule_version": "dissatisfaction-rules-v1.1",
+    "finished_at": "2026-12-01 14:11:40"
+  },
+  "important": "These are MODEL PREDICTIONS, not human-verified labels.",
+  "distribution": [
+    {
+      "category": "positive",
+      "count": 642,
+      "share": 0.107,
+      "ci95_low": 0.09942827972185805,
+      "ci95_high": 0.11507464787036889
+    },
+    {
+      "category": "neutral",
+      "count": 1555,
+      "share": 0.25916666666666666,
+      "ci95_low": 0.2482358278613147,
+      "ci95_high": 0.27040570325436286
+    },
+    {
+      "category": "negative",
+      "count": 2762,
+      "share": 0.4603333333333333,
+      "ci95_low": 0.44775085520422764,
+      "ci95_high": 0.47296657345011917
+    },
+    {
+      "category": "highly_unsatisfied",
+      "count": 1041,
+      "share": 0.1735,
+      "ci95_low": 0.16412780183081477,
+      "ci95_high": 0.18329002478206585
+    }
+  ],
+  "by_brand": [
+    {
+      "brand": "AmazonHelp",
+      "total": 636,
+      "positive": 43,
+      "neutral": 236,
+      "negative": 259,
+      "highly_unsatisfied": 98,
+      "dissatisfied_share": 0.5613207547169812
+    },
+    {
+      "brand": "AppleSupport",
+      "total": 629,
+      "positive": 17,
+      "neutral": 104,
+      "negative": 352,
+      "highly_unsatisfied": 156,
+      "dissatisfied_share": 0.8076311605723371
+    },
+    {
+      "brand": "Uber_Support",
+      "total": 325,
+      "positive": 4,
+      "neutral": 63,
+      "negative": 184,
+      "highly_unsatisfied": 74,
+      "dissatisfied_share": 0.7938461538461539
+    },
+    {
+      "brand": "SpotifyCares",
+      "total": 228,
+      "positive": 23,
+      "neutral": 80,
+      "negative": 107,
+      "highly_unsatisfied": 18,
+      "dissatisfied_share": 0.5482456140350878
+    },
+    {
+      "brand": "AmericanAir",
+      "total": 209,
+      "positive": 61,
+      "neutral": 31,
+      "negative": 70,
+      "highly_unsatisfied": 47,
+      "dissatisfied_share": 0.5598086124401914
+    },
+    {
+      "brand": "Delta",
+      "total": 199,
+      "positive": 52,
+      "neutral": 46,
+      "negative": 82,
+      "highly_unsatisfied": 19,
+      "dissatisfied_share": 0.507537688442211
+    },
+    {
+      "brand": "comcastcares",
+      "total": 175,
+      "positive": 9,
+      "neutral": 33,
+      "negative": 86,
+      "highly_unsatisfied": 47,
+      "dissatisfied_share": 0.76
+    },
+    {
+      "brand": "TMobileHelp",
+      "total": 162,
+      "positive": 6,
+      "neutral": 43,
+      "negative": 76,
+      "highly_unsatisfied": 37,
+      "dissatisfied_share": 0.6975308641975309
+    },
+    {
+      "brand": "SouthwestAir",
+      "total": 160,
+      "positive": 54,
+      "neutral": 30,
+      "negative": 64,
+      "highly_unsatisfied": 12,
+      "dissatisfied_share": 0.475
+    },
+    {
+      "brand": "Ask_Spectrum",
+      "total": 133,
+      "positive": 3,
+      "neutral": 18,
+      "negative": 80,
+      "highly_unsatisfied": 32,
+      "dissatisfied_share": 0.8421052631578947
+    },
+    {
+      "brand": "hulu_support",
+      "total": 129,
+      "positive": 5,
+      "neutral": 38,
+      "negative": 64,
+      "highly_unsatisfied": 22,
+      "dissatisfied_share": 0.6666666666666666
+    },
+    {
+      "brand": "VirginTrains",
+      "total": 124,
+      "positive": 18,
+      "neutral": 51,
+      "negative": 35,
+      "highly_unsatisfied": 20,
+      "dissatisfied_share": 0.4435483870967742
+    },
+    {
+      "brand": "Tesco",
+      "total": 124,
+      "positive": 11,
+      "neutral": 27,
+      "negative": 64,
+      "highly_unsatisfied": 22,
+      "dissatisfied_share": 0.6935483870967742
+    },
+    {
+      "brand": "British_Airways",
+      "total": 113,
+      "positive": 19,
+      "neutral": 27,
+      "negative": 42,
+      "highly_unsatisfied": 25,
+      "dissatisfied_share": 0.5929203539823009
+    },
+    {
+      "brand": "AskPlayStation",
+      "total": 111,
+      "positive": 3,
+      "neutral": 27,
+      "negative": 76,
+      "highly_unsatisfied": 5,
+      "dissatisfied_share": 0.7297297297297297
+    },
+    {
+      "brand": "UPSHelp",
+      "total": 109,
+      "positive": 4,
+      "neutral": 22,
+      "negative": 54,
+      "highly_unsatisfied": 29,
+      "dissatisfied_share": 0.7614678899082569
+    },
+    {
+      "brand": "ChipotleTweets",
+      "total": 108,
+      "positive": 28,
+      "neutral": 23,
+      "negative": 44,
+      "highly_unsatisfied": 13,
+      "dissatisfied_share": 0.5277777777777778
+    },
+    {
+      "brand": "sainsburys",
+      "total": 94,
+      "positive": 23,
+      "neutral": 27,
+      "negative": 36,
+      "highly_unsatisfied": 8,
+      "dissatisfied_share": 0.46808510638297873
+    },
+    {
+      "brand": "GWRHelp",
+      "total": 92,
+      "positive": 7,
+      "neutral": 30,
+      "negative": 41,
+      "highly_unsatisfied": 14,
+      "dissatisfied_share": 0.5978260869565217
+    },
+    {
+      "brand": "XboxSupport",
+      "total": 90,
+      "positive": 4,
+      "neutral": 26,
+      "negative": 53,
+      "highly_unsatisfied": 7,
+      "dissatisfied_share": 0.6666666666666666
+    },
+    {
+      "brand": "AskTarget",
+      "total": 89,
+      "positive": 10,
+      "neutral": 24,
+      "negative": 45,
+      "highly_unsatisfied": 10,
+      "dissatisfied_share": 0.6179775280898876
+    },
+    {
+      "brand": "O2",
+      "total": 79,
+      "positive": 10,
+      "neutral": 15,
+      "negative": 37,
+      "highly_unsatisfied": 17,
+      "dissatisfied_share": 0.6835443037974683
+    },
+    {
+      "brand": "sprintcare",
+      "total": 79,
+      "positive": 5,
+      "neutral": 17,
+      "negative": 28,
+      "highly_unsatisfied": 29,
+      "dissatisfied_share": 0.7215189873417721
+    },
+    {
+      "brand": "ATVIAssist",
+      "total": 75,
+      "positive": 4,
+      "neutral": 19,
+      "negative": 42,
+      "highly_unsatisfied": 10,
+      "dissatisfied_share": 0.6933333333333334
+    },
+    {
+      "brand": "AskPayPal",
+      "total": 68,
+      "positive": 3,
+      "neutral": 15,
+      "negative": 41,
+      "highly_unsatisfied": 9,
+      "dissatisfied_share": 0.7352941176470589
+    },
+    {
+      "brand": "McDonalds",
+      "total": 68,
+      "positive": 37,
+      "neutral": 25,
+      "negative": 5,
+      "highly_unsatisfied": 1,
+      "dissatisfied_share": 0.08823529411764706
+    },
+    {
+      "brand": "Safaricom_Care",
+      "total": 65,
+      "positive": 2,
+      "neutral": 22,
+      "negative": 37,
+      "highly_unsatisfied": 4,
+      "dissatisfied_share": 0.6307692307692307
+    },
+    {
+      "brand": "marksandspencer",
+      "total": 61,
+      "positive": 21,
+      "neutral": 13,
+      "negative": 21,
+      "highly_unsatisfied": 6,
+      "dissatisfied_share": 0.4426229508196721
+    },
+    {
+      "brand": "ChaseSupport",
+      "total": 60,
+      "positive": 11,
+      "neutral": 16,
+      "negative": 20,
+      "highly_unsatisfied": 13,
+      "dissatisfied_share": 0.55
+    },
+    {
+      "brand": "SW_Help",
+      "total": 60,
+      "positive": 4,
+      "neutral": 19,
+      "negative": 30,
+      "highly_unsatisfied": 7,
+      "dissatisfied_share": 0.6166666666666667
+    },
+    {
+      "brand": "AirAsiaSupport",
+      "total": 60,
+      "positive": 1,
+      "neutral": 46,
+      "negative": 13,
+      "highly_unsatisfied": 0,
+      "dissatisfied_share": 0.21666666666666667
+    },
+    {
+      "brand": "AskLyft",
+      "total": 58,
+      "positive": 3,
+      "neutral": 5,
+      "negative": 35,
+      "highly_unsatisfied": 15,
+      "dissatisfied_share": 0.8620689655172413
+    },
+    {
+      "brand": "VerizonSupport",
+      "total": 56,
+      "positive": 6,
+      "neutral": 10,
+      "negative": 29,
+      "highly_unsatisfied": 11,
+      "dissatisfied_share": 0.7142857142857143
+    },
+    {
+      "brand": "ArgosHelpers",
+      "total": 54,
+      "positive": 11,
+      "neutral": 20,
+      "negative": 20,
+      "highly_unsatisfied": 3,
+      "dissatisfied_share": 0.42592592592592593
+    },
+    {
+      "brand": "BofA_Help",
+      "total": 49,
+      "positive": 3,
+      "neutral": 9,
+      "negative": 18,
+      "highly_unsatisfied": 19,
+      "dissatisfied_share": 0.7551020408163265
+    },
+    {
+      "brand": "AldiUK",
+      "total": 46,
+      "positive": 9,
+      "neutral": 8,
+      "negative": 25,
+      "highly_unsatisfied": 4,
+      "dissatisfied_share": 0.6304347826086957
+    },
+    {
+      "brand": "AirbnbHelp",
+      "total": 43,
+      "positive": 2,
+      "neutral": 15,
+      "negative": 18,
+      "highly_unsatisfied": 8,
+      "dissatisfied_share": 0.6046511627906976
+    },
+    {
+      "brand": "Ask_WellsFargo",
+      "total": 42,
+      "positive": 2,
+      "neutral": 9,
+      "negative": 22,
+      "highly_unsatisfied": 9,
+      "dissatisfied_share": 0.7380952380952381
+    },
+    {
+      "brand": "idea_cares",
+      "total": 42,
+      "positive": 0,
+      "neutral": 9,
+      "negative": 22,
+      "highly_unsatisfied": 11,
+      "dissatisfied_share": 0.7857142857142857
+    },
+    {
+      "brand": "Morrisons",
+      "total": 42,
+      "positive": 12,
+      "neutral": 8,
+      "negative": 15,
+      "highly_unsatisfied": 7,
+      "dissatisfied_share": 0.5238095238095238
+    },
+    {
+      "brand": "AlaskaAir",
+      "total": 40,
+      "positive": 14,
+      "neutral": 2,
+      "negative": 16,
+      "highly_unsatisfied": 8,
+      "dissatisfied_share": 0.6
+    },
+    {
+      "brand": "AskeBay",
+      "total": 40,
+      "positive": 3,
+      "neutral": 13,
+      "negative": 16,
+      "highly_unsatisfied": 8,
+      "dissatisfied_share": 0.6
+    }
+  ],
+  "dissatisfaction_signal_counts": {
+    "strong_negative": 2117,
+    "escalation": 510,
+    "repeated_contact": 452,
+    "profanity": 366,
+    "exclamations": 236,
+    "urgency": 67,
+    "shouting": 40
+  },
+  "dissatisfied_share_by_hour_utc": {
+    "0": 0.6586345381526104,
+    "1": 0.6926070038910506,
+    "2": 0.6590909090909091,
+    "3": 0.6743119266055045,
+    "4": 0.6793478260869565,
+    "5": 0.7152777777777778,
+    "6": 0.5476190476190477,
+    "7": 0.6069364161849711,
+    "8": 0.5810055865921788,
+    "9": 0.6267605633802817,
+    "10": 0.5714285714285714,
+    "11": 0.5978260869565217,
+    "12": 0.5605381165919282,
+    "13": 0.5904059040590406,
+    "14": 0.6578073089700996,
+    "15": 0.6421404682274248,
+    "16": 0.5605633802816902,
+    "17": 0.652046783625731,
+    "18": 0.6876712328767123,
+    "19": 0.6285714285714286,
+    "20": 0.6594427244582043,
+    "21": 0.6293929712460063,
+    "22": 0.6233766233766234,
+    "23": 0.6515151515151515
+  },
+  "daily": [
+    {
+      "day": "2017-10-01",
+      "n": 8,
+      "dissatisfied": 0.875
+    },
+    {
+      "day": "2017-10-02",
+      "n": 9,
+      "dissatisfied": 0.6666666666666666
+    },
+    {
+      "day": "2017-10-03",
+      "n": 19,
+      "dissatisfied": 0.5789473684210527
+    },
+    {
+      "day": "2017-10-04",
+      "n": 55,
+      "dissatisfied": 0.5636363636363636
+    },
+    {
+      "day": "2017-10-05",
+      "n": 75,
+      "dissatisfied": 0.5733333333333334
+    },
+    {
+      "day": "2017-10-06",
+      "n": 91,
+      "dissatisfied": 0.6593406593406593
+    },
+    {
+      "day": "2017-10-07",
+      "n": 69,
+      "dissatisfied": 0.6521739130434783
+    },
+    {
+      "day": "2017-10-08",
+      "n": 77,
+      "dissatisfied": 0.5714285714285714
+    },
+    {
+      "day": "2017-10-09",
+      "n": 80,
+      "dissatisfied": 0.7
+    },
+    {
+      "day": "2017-10-10",
+      "n": 90,
+      "dissatisfied": 0.7222222222222222
+    },
+    {
+      "day": "2017-10-11",
+      "n": 101,
+      "dissatisfied": 0.6534653465346535
+    },
+    {
+      "day": "2017-10-12",
+      "n": 115,
+      "dissatisfied": 0.6347826086956522
+    },
+    {
+      "day": "2017-10-13",
+      "n": 104,
+      "dissatisfied": 0.6442307692307693
+    },
+    {
+      "day": "2017-10-14",
+      "n": 91,
+      "dissatisfied": 0.6263736263736264
+    },
+    {
+      "day": "2017-10-15",
+      "n": 69,
+      "dissatisfied": 0.7246376811594203
+    },
+    {
+      "day": "2017-10-16",
+      "n": 101,
+      "dissatisfied": 0.5544554455445545
+    },
+    {
+      "day": "2017-10-17",
+      "n": 100,
+      "dissatisfied": 0.65
+    },
+    {
+      "day": "2017-10-18",
+      "n": 109,
+      "dissatisfied": 0.6788990825688074
+    },
+    {
+      "day": "2017-10-19",
+      "n": 91,
+      "dissatisfied": 0.5274725274725275
+    },
+    {
+      "day": "2017-10-20",
+      "n": 102,
+      "dissatisfied": 0.6470588235294118
+    },
+    {
+      "day": "2017-10-21",
+      "n": 89,
+      "dissatisfied": 0.5842696629213483
+    },
+    {
+      "day": "2017-10-22",
+      "n": 82,
+      "dissatisfied": 0.6219512195121951
+    },
+    {
+      "day": "2017-10-23",
+      "n": 102,
+      "dissatisfied": 0.7254901960784313
+    },
+    {
+      "day": "2017-10-24",
+      "n": 92,
+      "dissatisfied": 0.5543478260869565
+    },
+    {
+      "day": "2017-10-25",
+      "n": 105,
+      "dissatisfied": 0.5047619047619047
+    },
+    {
+      "day": "2017-10-26",
+      "n": 116,
+      "dissatisfied": 0.6724137931034483
+    },
+    {
+      "day": "2017-10-27",
+      "n": 124,
+      "dissatisfied": 0.6532258064516129
+    },
+    {
+      "day": "2017-10-28",
+      "n": 102,
+      "dissatisfied": 0.7254901960784313
+    },
+    {
+      "day": "2017-10-29",
+      "n": 80,
+      "dissatisfied": 0.675
+    },
+    {
+      "day": "2017-10-30",
+      "n": 86,
+      "dissatisfied": 0.627906976744186
+    },
+    {
+      "day": "2017-10-31",
+      "n": 109,
+      "dissatisfied": 0.6055045871559633
+    },
+    {
+      "day": "2017-11-01",
+      "n": 88,
+      "dissatisfied": 0.6022727272727273
+    },
+    {
+      "day": "2017-11-02",
+      "n": 100,
+      "dissatisfied": 0.66
+    },
+    {
+      "day": "2017-11-03",
+      "n": 162,
+      "dissatisfied": 0.6358024691358025
+    },
+    {
+      "day": "2017-11-04",
+      "n": 96,
+      "dissatisfied": 0.6458333333333334
+    },
+    {
+      "day": "2017-11-05",
+      "n": 113,
+      "dissatisfied": 0.6194690265486725
+    },
+    {
+      "day": "2017-11-06",
+      "n": 118,
+      "dissatisfied": 0.6610169491525424
+    },
+    {
+      "day": "2017-11-07",
+      "n": 121,
+      "dissatisfied": 0.7107438016528925
+    },
+    {
+      "day": "2017-11-08",
+      "n": 140,
+      "dissatisfied": 0.6357142857142857
+    },
+    {
+      "day": "2017-11-09",
+      "n": 99,
+      "dissatisfied": 0.6666666666666666
+    },
+    {
+      "day": "2017-11-10",
+      "n": 103,
+      "dissatisfied": 0.6601941747572816
+    },
+    {
+      "day": "2017-11-11",
+      "n": 67,
+      "dissatisfied": 0.582089552238806
+    },
+    {
+      "day": "2017-11-12",
+      "n": 49,
+      "dissatisfied": 0.5306122448979592
+    },
+    {
+      "day": "2017-11-13",
+      "n": 95,
+      "dissatisfied": 0.6631578947368421
+    },
+    {
+      "day": "2017-11-14",
+      "n": 96,
+      "dissatisfied": 0.59375
+    },
+    {
+      "day": "2017-11-15",
+      "n": 105,
+      "dissatisfied": 0.6761904761904762
+    },
+    {
+      "day": "2017-11-16",
+      "n": 93,
+      "dissatisfied": 0.6451612903225806
+    },
+    {
+      "day": "2017-11-17",
+      "n": 100,
+      "dissatisfied": 0.55
+    },
+    {
+      "day": "2017-11-18",
+      "n": 34,
+      "dissatisfied": 0.6176470588235294
+    },
+    {
+      "day": "2017-11-19",
+      "n": 90,
+      "dissatisfied": 0.6666666666666666
+    },
+    {
+      "day": "2017-11-20",
+      "n": 92,
+      "dissatisfied": 0.6630434782608695
+    },
+    {
+      "day": "2017-11-21",
+      "n": 113,
+      "dissatisfied": 0.6194690265486725
+    },
+    {
+      "day": "2017-11-22",
+      "n": 103,
+      "dissatisfied": 0.5533980582524272
+    },
+    {
+      "day": "2017-11-23",
+      "n": 103,
+      "dissatisfied": 0.5728155339805825
+    },
+    {
+      "day": "2017-11-24",
+      "n": 107,
+      "dissatisfied": 0.6448598130841121
+    },
+    {
+      "day": "2017-11-25",
+      "n": 88,
+      "dissatisfied": 0.6363636363636364
+    },
+    {
+      "day": "2017-11-26",
+      "n": 94,
+      "dissatisfied": 0.6808510638297872
+    },
+    {
+      "day": "2017-11-27",
+      "n": 116,
+      "dissatisfied": 0.6724137931034483
+    },
+    {
+      "day": "2017-11-28",
+      "n": 115,
+      "dissatisfied": 0.6347826086956522
+    },
+    {
+      "day": "2017-11-29",
+      "n": 131,
+      "dissatisfied": 0.5114503816793893
+    },
+    {
+      "day": "2017-11-30",
+      "n": 123,
+      "dissatisfied": 0.6829268292682927
+    },
+    {
+      "day": "2017-12-01",
+      "n": 110,
+      "dissatisfied": 0.6636363636363637
+    },
+    {
+      "day": "2017-12-02",
+      "n": 104,
+      "dissatisfied": 0.7115384615384616
+    },
+    {
+      "day": "2017-12-03",
+      "n": 89,
+      "dissatisfied": 0.5280898876404494
+    }
+  ]
+}

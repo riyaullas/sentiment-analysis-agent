@@ -1,0 +1,32 @@
+# Render Blueprint — deploys the Sentiment Analysis Agent from GitHub.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Memory (measured in docs/VERIFICATION.md, container memory-capped like Render):
+#   transformer backend: works at 2 GB under 5 concurrent max-size requests (peak ~1.0 GB cgroup);
+#                        OOM-killed at 512 MB. The app now detects a <1 GB limit and uses VADER instead.
+#   vader backend:       works at 512 MB (peak ~256 MB).
+services:
+  - type: web
+    name: sentiment-analysis-agent
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # "standard" = 1 CPU / 2 GB (new plan ID: 1c-2g). Smallest Render plan that fits the transformer.
+    # Cheaper option: plan: starter (512 MB) + SA_BACKEND=vader (lexicon baseline, much less accurate).
+    plan: standard
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: SA_MODE
+        value: public
+      - key: SA_BACKEND
+        value: transformer
+      - key: SA_MAX_CHARS
+        value: "1000"
+    # No persistent disk: the app is read-only and all its data (demo DB + aggregate research summary)
+    # is baked into the image, so restarts/redeploys cannot lose data. A disk would disable Render's
+    # zero-downtime deploys. If runtime writes are added later, attach a disk at /var/data and set
+    # SA_DB_PATH=/var/data/sentiment_agent.db (seed/refresh logic: src/sentiment_agent/runtime.py).
+    # Custom domain is added after the first deploy (Dashboard -> Settings -> Custom Domains);
+    # see docs/DEPLOYMENT.md.
