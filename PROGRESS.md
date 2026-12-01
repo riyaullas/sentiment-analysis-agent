@@ -24,7 +24,7 @@
 | Streamlit app (9 pages) | Done | All pages pass smoke tests in public mode |
 | Public data boundary | Done | `app_data/demo.db` (synthetic only, 1.1 MB) + aggregates-only TWCS JSON; enforced by an assertion and a test |
 | Deployment files | Done | Dockerfile, `.dockerignore`, `render.yaml`, `.streamlit/config.toml`, `docs/DEPLOYMENT.md` |
-| Tests | **23 passed** | `python -m pytest -q` |
+| Tests | **23 passed** at the time (27 from the 2026-12-01 verification on) | `python -m pytest -q` |
 | Production check | Done (local container-like run) | `/_stcore/health` = ok; seed-on-start works; peak RSS about 1.25 GB with transformer |
 
 ### Observed TWCS results (model predictions on a random sample, NOT ground truth)
@@ -54,3 +54,14 @@
 - Security: no secrets, no raw data in repo or image, pip-audit clean (89 pkgs), visitor text rendered as plain text.
 - Fixed: rules v1.1 (signals only on negatives; rescored and re-exported), markdown rendering, stale disk DB, concurrent-memory doubling (inference lock), 512 MB OOM guard, disk removed from Blueprint, Dockerfile hardening. Tests 27 passed.
 - Open: "highly unsatisfied" over-triggers on recurrence wording (awaiting human labels). Production build path (CPU torch, HF download, python:3.12-slim) is unverified until the first Render build. Mentor licence confirmation. GitHub push access.
+
+## 2026-12-01 — Transfer to Claude Code (local PC)
+- Handover checks passed: correct folder, only this project's files, clean tree, history `4e88b72` → `3e00c9c` → `b209eed`, `origin` = `riyaullas/sentiment-analysis-agent`.
+- Local data present (git-ignored): annotation batch (500 items + KEY), 1,000 synthetic tickets, `data/db/sentiment_agent.db`. Raw TWCS zip in `Downloads` matches `docs/twcs_provenance.md` (176,772,673 bytes, SHA-256 `7ffe106c…558a`); not yet extracted to `data/raw/twcs/`.
+- `archive/sentiment-agent-dev-history.bundle` verifies (head `e56f4aa`); its tree is identical to `3e00c9c`. The `3cebec5` named in the "GitHub handoff" entry above is not in this repository; the build commit on `main` is `3e00c9c` (55 files).
+- Environment: project-local `.venv` on Python 3.14.6 (the only local Python; the Docker image uses 3.12). torch not installed locally.
+- Tests: **27 passed** (`python -m pytest -q`). These ran on the VADER fallback only; the transformer was not exercised locally.
+- Git identity set for this repository only. Pushed `main` to GitHub as a fast-forward (`4e88b72..b209eed`, no force); `main` now tracks `origin/main`.
+- `app_data/demo.db` is now 1.5 MB (1.1 MB in the iteration-1 table, before later re-exports).
+- Local constraints: drive C: has about 0.5 GB free (blocks extracting TWCS and installing torch); Docker is not installed.
+- Next: mentor confirmation of TWCS aggregate use; then Render deployment and the live smoke test (needs the user's go-ahead).
