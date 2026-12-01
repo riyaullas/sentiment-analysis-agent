@@ -20,3 +20,7 @@ venv/
 # local evidence screenshots (may show personal folders / signed URLs)
 docs/evidence/
 reports/verification/
+
+# local virtual environment and transfer archives (never committed)
+.venv/
+archive/
