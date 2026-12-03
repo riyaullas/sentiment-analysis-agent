@@ -334,14 +334,15 @@ def _fmt_time(v) -> str:
     return "—" if pd.isna(t) else f"{t:%d %b %Y, %H:%M}"
 
 
-def ticket_detail(t: pd.Series, *, key: str = "ticket") -> None:
-    """Full, readable view of one ticket: summary, pills, description, customer comment, facts and signals."""
+def ticket_detail(t: pd.Series, *, key: str = "ticket", stacked: bool = False) -> None:
+    """Full, readable view of one ticket: summary, pills, description, customer comment, facts and signals.
+    stacked=True puts the facts under the text, for narrow placements such as a side panel."""
     with card(f"detail-{key}", accent=True):
         st.markdown(f"#### {t['number']} · {t['short_description']}")
         st.markdown(" ".join([sentiment_badge(t["sentiment"]), f":gray-badge[{t['priority']}]", f":gray-badge[{t['state']}]",
                               ":red-badge[SLA breached]" if t["sla_breached"] else ":green-badge[SLA met]",
                               f":gray-badge[Reopened ×{int(t['reopen_count'])}]" if t["reopen_count"] else ""]))
-        left, right = st.columns([3, 2], gap="large")
+        left, right = (st.container(), st.container()) if stacked else st.columns([3, 2], gap="large")
         with left:
             st.caption("Description")
             st.html(f'<p class="sa-body">{esc(t["description"])}</p>')

@@ -5,57 +5,75 @@ import ui
 from common import tickets
 from sentiment_agent.analytics import queries as Q
 
-ui.page_header("Ticket explorer", "Search the demo tickets and open one to see its full detail.",
+ui.page_header("Ticket explorer", "Search, filter and open any demo ticket to investigate it in full.",
                source="synthetic")
 df = tickets()
-with st.container(border=True):
-    c = st.columns([2, 1, 1, 1])
-    q = c[0].text_input("Search", placeholder="Ticket number, summary or customer comment",
-                        help="Searches the ticket number, the summary and the customer comment.")
-    cat = c[1].multiselect("Category", sorted(df["category"].unique()))
-    sen = c[2].multiselect("Sentiment", Q.SENTIMENT_ORDER, format_func=ui.pretty)
-    state = c[3].multiselect("State", sorted(df["state"].dropna().unique()))
+FILTER_KEYS = ("ex_q", "ex_cat", "ex_sen", "ex_state", "ex_prio", "ex_team")
+
+
+def _clear() -> None:
+    for k in FILTER_KEYS:
+        st.session_state[k] = "" if k == "ex_q" else []
+
+
+with ui.card("filters"):
+    q = st.text_input("Search", key="ex_q", placeholder="Ticket number, summary or customer comment",
+                      help="Case-insensitive; matches the ticket number, the summary and the customer comment.",
+                      icon=":material/search:")
+    c = st.columns(5, vertical_alignment="bottom")
+    cat = c[0].multiselect("Category", sorted(df["category"].unique()), key="ex_cat")
+    sen = c[1].multiselect("Sentiment", Q.SENTIMENT_ORDER, format_func=ui.pretty, key="ex_sen")
+    state = c[2].multiselect("State", sorted(df["state"].dropna().unique()), key="ex_state")
+    prio = c[3].multiselect("Priority", sorted(df["priority"].dropna().unique()), key="ex_prio")
+    team = c[4].multiselect("Team", sorted(df["assignment_group"].dropna().unique()), key="ex_team")
+
 v = df
 if q:
     ql = q.lower()
     v = v[v["number"].str.lower().str.contains(ql, regex=False) |
           v["short_description"].str.lower().str.contains(ql, regex=False) |
           v["customer_comment"].fillna("").str.lower().str.contains(ql, regex=False)]
-for col, sel in (("category", cat), ("sentiment", sen), ("state", state)):
+for col, sel in (("category", cat), ("sentiment", sen), ("state", state), ("priority", prio),
+                 ("assignment_group", team)):
     if sel:
         v = v[v[col].isin(sel)]
-active = sum(bool(x) for x in (q, cat, sen, state))
-st.caption(f"{len(v):,} of {len(df):,} tickets" + (f" · {active} filter{'s' if active > 1 else ''} active"
-                                                     if active else ""))
+v = v.sort_values("opened_at", ascending=False).reset_index(drop=True)
+
+active = sum(bool(x) for x in (q, cat, sen, state, prio, team))
+bar = st.columns([4, 1], vertical_alignment="center")
+bar[0].markdown(f"**{len(v):,}** of {len(df):,} tickets" + (f" · :violet-badge[{active} filter{'s' if active > 1 else ''} active]"
+                                                             if active else ""))
+bar[1].button("Clear filters", on_click=_clear, disabled=not active, icon=":material/filter_alt_off:",
+              width="stretch")
 if v.empty:
-    ui.empty_state("explorer", "No tickets found", "Try a shorter search term or remove a filter.", icon=":material/search_off:")
+    ui.empty_state("explorer", "No tickets found", "Try a shorter search term or remove a filter.",
+                   icon=":material/search_off:")
     st.stop()
 
-st.dataframe(ui.for_display(v[["number", "opened_at", "category", "priority", "state", "short_description",
-                               "sentiment", "confidence"]]),
-             width="stretch", hide_index=True, height=320,
-             column_config={"Opened": st.column_config.DatetimeColumn(format="YYYY-MM-DD HH:mm"),
-                            "Model confidence": st.column_config.NumberColumn(format="%.2f")})
-
-ui.section("Ticket detail")
-num = st.selectbox("Ticket", v["number"].tolist())
-t = v.set_index("number").loc[num]
-with st.container(border=True):
-    a, b = st.columns([3, 2], gap="large")
-    with a:
-        st.markdown(f"#### {num} · {t['short_description']}")
-        st.markdown(f"{ui.sentiment_badge(t['sentiment'])} :gray-badge[{t['priority']}] :gray-badge[{t['state']}]")
-        st.write(t["description"])
-        if isinstance(t["customer_comment"], str):
-            when = pd.to_datetime(t["customer_comment_at"])
-            st.markdown(f"**Customer comment** · {when:%d %b %Y, %H:%M}" if pd.notna(when) else "**Customer comment**")
-            st.markdown(f"> {t['customer_comment']}")
-    with b:
-        st.markdown("**Model**")
-        st.markdown(f"{ui.pretty(t['model_label'])} · confidence {t['confidence']:.2f}  \n"
-                    f"Scored field: {t['sentiment_field'].replace('_', ' ')}")
-        st.markdown("**Signals**")
-        st.markdown(ui.signal_chips(t["reasons"]))
-        st.markdown("**Handling**")
-        st.markdown(f"Group: {t['assignment_group']}  \nAgent: {t['assigned_to']}  \n"
-                    f"SLA: {'breached' if t['sla_breached'] else 'met'} · Reopens: {t['reopen_count']}")
+table = pd.DataFrame({
+    "Ticket": v["number"], "Opened": v["opened_at"], "Summary": v["short_description"], "Category": v["category"],
+    "Priority": v["priority"], "State": v["state"], "Sentiment": v["sentiment"].map(ui.pretty),
+    "Confidence": v["confidence"],
+})
+left, right = st.columns([5, 6], gap="medium")
+with ui.card("results", "Tickets", "Newest first. Select a row to open it.", container=left):
+    event = st.dataframe(
+        table, hide_index=True, width="stretch", height=560, on_select="rerun", selection_mode="single-row",
+        key="explorer_table",
+        column_order=["Ticket", "Summary", "Sentiment", "Priority", "State", "Opened", "Category", "Confidence"],
+        column_config={
+            "Ticket": st.column_config.TextColumn(width=100, pinned=True),
+            "Summary": st.column_config.TextColumn(width=230),
+            "Sentiment": st.column_config.TextColumn(width=135),
+            "Priority": st.column_config.TextColumn(width=110),
+            "State": st.column_config.TextColumn(width=95),
+            "Opened": st.column_config.DatetimeColumn(format="DD MMM YYYY", width=105),
+            "Category": st.column_config.TextColumn(width=95),
+            "Confidence": st.column_config.NumberColumn(format="%.2f", width=95,
+                                                        help="Model's probability for its predicted class."),
+        })
+rows = event.selection.rows if event and event.selection else []
+with right:
+    if not rows:
+        st.html('<div class="sa-hint">← Select a ticket. Showing the newest matching ticket.</div>')
+    ui.ticket_detail(v.iloc[rows[0] if rows else 0], key="explorer", stacked=True)

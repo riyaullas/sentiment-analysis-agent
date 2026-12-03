@@ -74,7 +74,7 @@ def run(url: str, out: Path) -> dict:
                 wait_idle(page, 120)
                 body = page.locator("[data-testid='stMain']").inner_text()
                 r["analyse"] = {
-                    "results_shown": body.count("Negative probability"),
+                    "results_shown": body.count("Why this label"),
                     "has_highly_unsatisfied": "Highly unsatisfied" in body,
                     "has_positive": "Positive" in body,
                     "markdown_not_rendered": "![x](http://example.com/t.png) **not bold**" in body,

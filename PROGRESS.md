@@ -185,3 +185,19 @@
   - an "Unusual weeks" card per anomaly, saying what stood out (dissatisfied count and share, dominant subcategory vs usual, volume vs median week);
   - heatmap.
 - Analytics unchanged. Tests: 53 passed.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 5: investigation pages
+- **Ticket explorer** is an investigation workspace:
+  - search, plus filters for category, sentiment, state, priority and team;
+  - result count with an active-filter badge, and "Clear filters";
+  - a compact, newest-first list with a pinned ticket column and pixel column widths;
+  - single-row selection opening the full ticket in a side panel (`ticket_detail(stacked=True)`), so there is no wide table to scroll.
+- **Analyse text**:
+  - model-in-use badge, plus a note when VADER is active (13/18 test sentences vs 18/18 for RoBERTa);
+  - four fictional example messages and "All four";
+  - a large input area;
+  - a summary for several messages;
+  - per message: the sentiment pill, the model's real three-class probabilities as a bar, and "Why this label" reproducing the engine's own logic (most likely class, then signals checked only for negative predictions, escalation at 2 or more signals), with signal chips;
+  - model name and rule version on every analysis. No invented scores or explanations.
+- `tests/test_app.py`: find the Analyse button by label; new tests for example loading plus explanations (4 messages) and for explorer search plus "Clear filters". `scripts/smoke_e2e.py` counts result cards via "Why this label".
+- Tests: 55 passed.

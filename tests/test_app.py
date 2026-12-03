@@ -41,7 +41,7 @@ def test_seed_db_created_and_analyse_works(tmp_path):
     assert Path(os.environ["SA_DB_PATH"]).exists()
     at.switch_page("views/analyse.py").run()
     at.text_area[0].input("Still broken after 3 calls. Unacceptable, escalate to your manager!!!\nThanks, great help")
-    at.button[0].click().run()
+    next(b for b in at.button if b.label == "Analyse").click().run()
     assert not at.exception
     md = " ".join(m.value for m in at.markdown)
     assert "Highly unsatisfied" in md or "Negative" in md
@@ -57,7 +57,7 @@ def test_analyse_does_not_render_visitor_markdown():
     at.switch_page("views/analyse.py").run()
     payload = "![x](http://example.com/t.png) **bold** <b>html</b>"
     at.text_area[0].input(payload)
-    at.button[0].click().run()
+    next(b for b in at.button if b.label == "Analyse").click().run()
     assert not at.exception
     assert payload in [t.value for t in at.text]
     assert all("example.com" not in m.value for m in at.markdown)
@@ -69,3 +69,27 @@ def test_public_mode_never_exposes_tweet_text():
     blob = json.dumps(summary)
     for forbidden in ('"text"', "text_masked", "tweet_id", "author_id"):
         assert forbidden not in blob
+
+
+def test_analyse_examples_fill_input_and_results_explain_the_label():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/analyse.py").run()
+    next(b for b in at.button if b.label == "All four").click().run()
+    assert at.text_area(key="analyse_text").value.count("\n") == 3
+    next(b for b in at.button if b.label == "Analyse").click().run()
+    assert not at.exception
+    assert sum(c.value == "Why this label" for c in at.caption) == 4
+    assert any("Analysed with" in c.value and "dissatisfaction-rules" in c.value for c in at.caption)
+
+
+def test_explorer_search_filters_and_clear_resets():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/explorer.py").run()
+    at.text_input(key="ex_q").input("INC0010000").run()
+    assert not at.exception
+    assert any(m.value.startswith("**1** of 1,000 tickets") for m in at.markdown)
+    next(b for b in at.button if b.label == "Clear filters").click().run()
+    assert at.text_input(key="ex_q").value == ""
+    assert any(m.value.startswith("**1,000** of 1,000 tickets") for m in at.markdown)
