@@ -49,6 +49,8 @@ if run:
     with st.spinner("Analysing…"):
         eng = engine()
         res = eng.analyze(lines)
+    # VADER returns pseudo-probabilities (a fixed transform of its lexicon score), not calibrated probabilities.
+    lexicon = "vader" in eng.model_name.lower()
 
     if len(res) > 1:
         counts = {c: sum(r.category == c for r in res) for c in ui.SENTIMENT_ORDER}
@@ -59,12 +61,14 @@ if run:
         with ui.card(f"result-{i}"):
             head = st.columns([3, 1], vertical_alignment="center")
             head[0].markdown(f"**Message {i}** · {ui.sentiment_badge(r.category)}")
-            head[1].caption(f"confidence {r.confidence:.2f}")
+            head[1].caption(f"lexicon score {r.confidence:.2f}" if lexicon else f"confidence {r.confidence:.2f}")
             st.text(r.text)   # visitor input is shown as plain text, never rendered as markdown/HTML
-            st.caption("Model probabilities")
+            st.caption("Lexicon scores (pseudo-probabilities, not calibrated)" if lexicon else "Model probabilities")
             ui.prob_bar(r.p_negative, r.p_neutral, r.p_positive)
             st.caption("Why this label")
-            why = [f"The model's most likely class is **{ui.pretty(r.model_label)}** ({r.confidence:.2f})."]
+            why = ([f"The VADER lexicon rates this text **{ui.pretty(r.model_label)}** (compound score rule, ±0.05)."]
+                   if lexicon else
+                   [f"The model's most likely class is **{ui.pretty(r.model_label)}** ({r.confidence:.2f})."])
             if r.model_label != "negative":
                 why.append("Dissatisfaction signals are only checked when the model predicts negative.")
             elif r.category == "highly_unsatisfied":

@@ -129,16 +129,32 @@ html[data-sa-theme="dark"] {
   font-size: var(--sa-font-xs) !important; font-weight: 650; letter-spacing: var(--sa-tracking-caps);
   text-transform: uppercase; color: var(--sa-text-3);
 }
+/* labels wrap to a second line instead of being cut off with an ellipsis */
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+  white-space: normal !important; text-overflow: clip !important; overflow: visible !important;
+  height: auto !important; line-height: 1.35 !important;
+}
 [data-testid="stMetricValue"] { font-weight: 650; letter-spacing: -0.02em; color: var(--sa-text); }
 [data-testid="stMetricDelta"] { font-size: var(--sa-font-sm); }
-/* KPI rows: an even grid that wraps into balanced columns (never 3 + 1 with a stretched last card) */
-[class*="st-key-sa-kpirow"] {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--sa-space-3) !important;
+/* KPI rows: one column per card (key sa-kpirow<N>), stepping down to 2 and 1 columns when the CONTENT area is
+   narrow (container queries on the main block, so an open sidebar is accounted for). Never 3 + 1. */
+[data-testid="stMainBlockContainer"] { container-type: inline-size; container-name: sa-main; }
+[class*="st-key-sa-kpirow"] { display: grid !important; gap: var(--sa-space-3) !important;
+                              grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[class*="st-key-sa-kpirow1-"] { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+[class*="st-key-sa-kpirow2-"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[class*="st-key-sa-kpirow3-"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[class*="st-key-sa-kpirow5-"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* equal-height cards within a row */
+[class*="st-key-sa-kpirow"] > *, [class*="st-key-sa-kpi-"], [class*="st-key-sa-kpi-"] > *,
+[class*="st-key-sa-kpi-"] [data-testid="stMetric"] { height: 100% !important; }
+@container sa-main (max-width: 720px) {
+  [class*="st-key-sa-kpirow"]:not([class*="st-key-sa-kpirow1-"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 1100px) { [class*="st-key-sa-kpirow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 420px) { [class*="st-key-sa-kpirow"] { grid-template-columns: 1fr; } }
+@container sa-main (max-width: 300px) {
+  [class*="st-key-sa-kpirow"] { grid-template-columns: 1fr; }
+}
 /* tone accents for KPI rows: key sa-kpi-<tone> */
 [class*="st-key-sa-kpi-positive"] [data-testid="stMetric"] { border-top: 3px solid var(--sa-positive) !important; }
 [class*="st-key-sa-kpi-neutral"] [data-testid="stMetric"] { border-top: 3px solid var(--sa-neutral) !important; }
@@ -149,17 +165,21 @@ html[data-sa-theme="dark"] {
 /* ------------------------------------------------------------------ insights */
 .sa-insights { display: grid; gap: var(--sa-space-2); margin: 0; padding: 0; list-style: none; }
 .sa-insights li {
-  display: grid; grid-template-columns: 22px 1fr; gap: var(--sa-space-2); align-items: start;
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sa-space-2); align-items: start;
   font-size: var(--sa-font-md); color: var(--sa-text-2); line-height: 1.5;
 }
 .sa-insights .sa-ico { color: var(--sa-accent); font-weight: 700; }
 .sa-insights b { color: var(--sa-text); font-weight: 650; }
+.sa-insights li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------------ definition list (ticket detail, about) */
-.sa-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--sa-space-4); margin: 0; padding: 0; }
+.sa-dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px var(--sa-space-4);
+         margin: 0; padding: 0; min-width: 0; }
 .sa-dl dt { font-size: var(--sa-font-xs); font-weight: 650; letter-spacing: var(--sa-tracking-caps);
-            text-transform: uppercase; color: var(--sa-text-3); padding-top: 2px; }
-.sa-dl dd { margin: 0; color: var(--sa-text); font-size: var(--sa-font-md); }
+            text-transform: uppercase; color: var(--sa-text-3); padding-top: 2px; min-width: 0; overflow-wrap: break-word; }
+.sa-dl dd { margin: 0; color: var(--sa-text); font-size: var(--sa-font-md); min-width: 0; overflow-wrap: break-word; }
+.sa-dl.stack { grid-template-columns: 1fr; gap: 0; }
+.sa-dl.stack dd { margin-bottom: var(--sa-space-2); }
 .sa-quote {
   border-left: 3px solid var(--sa-accent); background: var(--sa-surface-2);
   border-radius: 0 var(--sa-radius-sm) var(--sa-radius-sm) 0;
@@ -188,6 +208,17 @@ html[data-sa-theme="dark"] {
 .sa-prob .neg { background: var(--sa-negative); } .sa-prob .neu { background: var(--sa-neutral); } .sa-prob .pos { background: var(--sa-positive); }
 .sa-prob-legend { display: flex; flex-wrap: wrap; gap: var(--sa-space-4); font-size: var(--sa-font-sm); color: var(--sa-text-2); margin-top: 6px; }
 .sa-prob-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+/* ------------------------------------------------------------------ architecture flow (About) */
+.sa-flow { display: flex; align-items: stretch; gap: var(--sa-space-2); flex-wrap: wrap; }
+.sa-flow-step {
+  flex: 1 1 140px; min-width: 130px; background: var(--sa-surface-2); border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-md); padding: var(--sa-space-3);
+}
+.sa-flow-title { font-weight: 650; color: var(--sa-text); font-size: var(--sa-font-md); }
+.sa-flow-desc { font-size: var(--sa-font-sm); color: var(--sa-text-3); margin-top: 4px; line-height: 1.45; }
+.sa-flow-arrow { align-self: center; color: var(--sa-accent); font-weight: 700; }
+@media (max-width: 900px) { .sa-flow { flex-direction: column; } .sa-flow-arrow { transform: rotate(90deg); align-self: flex-start; margin-left: 24px; } }
 
 /* ------------------------------------------------------------------ sidebar & navigation */
 [data-testid="stSidebar"] { border-right: 1px solid var(--sa-border); }
@@ -236,6 +267,10 @@ html[data-sa-theme="dark"] {
 /* ------------------------------------------------------------------ responsive */
 @media (max-width: 900px) {
   [data-testid="stMainBlockContainer"] { padding-left: 1.25rem; padding-right: 1.25rem; }
+}
+@media (max-width: 1000px) {
+  .sa-dl { grid-template-columns: 1fr; gap: 2px; }
+  .sa-dl dd { margin-bottom: var(--sa-space-2); }
 }
 @media (max-width: 640px) {
   [data-testid="stMainBlockContainer"] { padding: 1.25rem 1rem 3rem 1rem; }

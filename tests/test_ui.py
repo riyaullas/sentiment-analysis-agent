@@ -101,3 +101,23 @@ def test_theme_switch_script_targets_every_page_and_valid_values():
 def test_page_paths_match_navigation_files():
     views = {p.stem for p in (ROOT / "app" / "views").glob("*.py")}
     assert {p for p in ui.PAGE_PATHS if p} == views - {"overview"}
+
+
+def test_accessibility_and_responsive_rules_are_present():
+    assert ":focus-visible" in CSS                       # visible keyboard focus
+    assert "prefers-reduced-motion" in CSS               # motion can be turned off
+    assert "container-type: inline-size" in CSS          # KPI grid adapts to the content width (sidebar-aware)
+    for n in (1, 2, 3, 5):
+        assert f'st-key-sa-kpirow{n}-' in CSS
+    assert "@media (max-width: 640px)" in CSS and "@media (max-width: 1000px)" in CSS
+    # long labels wrap rather than being cut off
+    assert 'text-overflow: clip !important' in CSS
+
+
+def test_public_pages_never_read_raw_or_annotation_data():
+    forbidden = ("data/raw", "data/annotations", "data/processed", "data/db", "twcs_messages", "text_masked",
+                 "KEY_do_not_share", "_TO_ANNOTATE", "FROM annotations")
+    for page in list((ROOT / "app" / "views").glob("*.py")) + [ROOT / "app" / "common.py"]:
+        text = page.read_text(encoding="utf-8")
+        for f in forbidden:
+            assert f not in text, (page.name, f)

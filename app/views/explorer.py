@@ -55,7 +55,7 @@ table = pd.DataFrame({
     "Priority": v["priority"], "State": v["state"], "Sentiment": v["sentiment"].map(ui.pretty),
     "Confidence": v["confidence"],
 })
-left, right = st.columns([5, 6], gap="medium")
+left, right = st.columns([3, 2], gap="medium")
 with ui.card("results", "Tickets", "Newest first. Select a row to open it.", container=left):
     event = st.dataframe(
         table, hide_index=True, width="stretch", height=560, on_select="rerun", selection_mode="single-row",

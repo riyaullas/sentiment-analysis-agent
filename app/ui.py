@@ -268,7 +268,7 @@ def chart_card(key: str, title: str, description: str, fig, *, container=None) -
 def kpi_row(cards: list[dict], *, key: str = "main", tone: str | None = None) -> None:
     """KPI cards that wrap on narrow screens. Each card: label, value, optional context, help and tone
     ('positive' | 'neutral' | 'negative' | 'highly' | 'accent'), which colours the card's top edge."""
-    with st.container(horizontal=True, gap="small", key=f"sa-kpirow-{_slug(key)}"):
+    with st.container(horizontal=True, gap="small", key=f"sa-kpirow{min(len(cards), 5)}-{_slug(key)}"):
         for i, c in enumerate(cards):
             t = c.get("tone") or tone or "plain"
             with st.container(key=f"sa-kpi-{t}-{_slug(key)}-{i}", width="stretch"):
@@ -299,9 +299,10 @@ def insights(items: list[str]) -> None:
                                                      for i in items) + "</ul>")
 
 
-def detail_list(pairs: list[tuple[str, str]]) -> None:
-    """Label/value pairs. Values are escaped."""
-    st.html('<dl class="sa-dl">' + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in pairs) + "</dl>")
+def detail_list(pairs: list[tuple[str, str]], *, stacked: bool = False) -> None:
+    """Label/value pairs. Values are escaped. stacked=True puts each label above its value (narrow cards)."""
+    st.html(f'<dl class="sa-dl{" stack" if stacked else ""}">'
+            + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in pairs) + "</dl>")
 
 
 def quote(text: str, meta: str | None = None) -> None:

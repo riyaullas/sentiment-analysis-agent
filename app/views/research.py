@@ -60,10 +60,12 @@ fig = px.bar(d, x="Sentiment", y="share", color="Sentiment", color_discrete_map=
              category_orders={"Sentiment": ui.SENTIMENT_LABEL_ORDER},
              error_y=d["ci95_high"] - d["share"], error_y_minus=d["share"] - d["ci95_low"],
              text=d["share"].map("{:.0%}".format), custom_data=["ci95_low", "ci95_high", "count"])
-fig.update_traces(textposition="inside", hovertemplate="%{x}: %{y:.1%} (95% CI %{customdata[0]:.1%}–"
+fig.update_traces(textposition="outside", cliponaxis=False, hovertemplate="%{x}: %{y:.1%} (95% CI %{customdata[0]:.1%}–"
                                                         "%{customdata[1]:.1%}, n=%{customdata[2]:,})<extra></extra>")
 ui.chart_card("dist", "Predicted sentiment", "Share of the 6,000 sampled messages in each category, with 95% "
-              "intervals for sampling error.", ui.style(fig, legend=False, height=320).update_yaxes(tickformat=".0%"),
+              "intervals for sampling error.", ui.style(fig, legend=False, height=320).update_yaxes(tickformat=".0%")
+              .update_xaxes(tickvals=ui.SENTIMENT_LABEL_ORDER,
+                            ticktext=["Positive", "Neutral", "Negative", "Highly<br>unsatisfied"]),
               container=c1)
 
 daily = pd.DataFrame(s.get("daily") or [])

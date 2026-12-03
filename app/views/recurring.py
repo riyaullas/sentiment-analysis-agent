@@ -65,7 +65,7 @@ for col, (_, r) in zip(st.columns(3, gap="medium"), top.iterrows()):
         ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%}"),
                         ("Main category", r["main_category"]),
                         ("Peak week", f"{pd.to_datetime(r['peak_week']):%d %b %Y} ({int(r['peak_week_tickets'])})"),
-                        ("Typical ticket", r["typical"])])
+                        ("Typical ticket", r["typical"])], stacked=True)
 
 # ---------------------------------------------------------------- all groups
 table = pd.DataFrame({

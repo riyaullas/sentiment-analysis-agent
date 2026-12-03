@@ -3,44 +3,102 @@ import streamlit as st
 import ui
 from common import runtime
 from sentiment_agent import __version__
+from sentiment_agent.config import load_settings
+from sentiment_agent.sentiment.engine import RULE_VERSION
 
-ui.page_header("About", "What this application does, how it works and which data it uses.",
-               badges=(f":gray-badge[Version {__version__}]",))
-st.markdown("**Sentiment Analysis Agent** analyses IT service-management tickets and customer feedback, classifies "
-            "sentiment as **positive / neutral / negative / highly unsatisfied**, tracks dissatisfaction and "
-            "surfaces recurring issues and trends.")
+ui.page_header("About", "Product documentation: what the application does, how it works and where its limits are.",
+               badges=(f":gray-badge[Version {__version__}]", ":gray-badge[Proof of concept]"))
+settings = load_settings()
+rules = settings.section("dissatisfaction")
+model_cfg = settings.section("model")
+rt = runtime()
 
-ui.section("How it works")
-steps = [
-    (":material/psychology:", "1 · Model",
-     "A pretrained transformer (`cardiffnlp/twitter-roberta-base-sentiment-latest`, used as-is, not fine-tuned) "
-     "scores each text as negative, neutral or positive."),
-    (":material/rule:", "2 · Rules",
-     "A transparent rule layer escalates *negative* texts with at least 2 dissatisfaction signals to "
-     "*highly unsatisfied*, and records why."),
-    (":material/insights:", "3 · Analytics",
-     "Results are stored in SQLite and analysed: distribution, tracker, TF-IDF clustering and weekly anomalies."),
+with ui.card("overview", "Product overview", accent=True):
+    st.markdown("**Sentiment Analysis Agent** analyses IT service-management tickets and customer feedback. It "
+                "classifies sentiment as **positive, neutral, negative or highly unsatisfied**, tracks dissatisfaction, "
+                "surfaces recurring issues and unusual weeks, and lets anyone score their own text. It was built as an "
+                "HCLTech AI/ML internship project and is a research-oriented proof of concept.")
+
+# ---------------------------------------------------------------- architecture
+STAGES = [
+    ("Data", "Synthetic ServiceNow-style tickets · TWCS sample (local only)"),
+    ("SQLite", "Tickets, messages, model runs, predictions, annotations"),
+    ("Sentiment engine", "Pretrained RoBERTa + transparent rule layer"),
+    ("Analytics", "Distribution, tracker, TF-IDF clusters, weekly anomalies"),
+    ("Public export", "app_data/: synthetic demo DB + aggregate-only research JSON"),
+    ("Web app", "Streamlit · this application"),
 ]
-for col, (icon, title, body) in zip(st.columns(3), steps):
-    with col.container(border=True, height="stretch"):
-        st.markdown(f"**{icon} {title}**")
-        st.markdown(body)
+with ui.card("architecture", "Architecture",
+             "Data flows left to right. Only the public export reaches the hosted app: raw TWCS data and annotation "
+             "files never leave the build machine."):
+    st.html('<div class="sa-flow">' + '<span class="sa-flow-arrow" aria-hidden="true">→</span>'.join(
+        f'<div class="sa-flow-step"><div class="sa-flow-title">{ui.esc(t)}</div>'
+        f'<div class="sa-flow-desc">{ui.esc(d)}</div></div>' for t, d in STAGES) + "</div>")
 
-ui.section("Data")
+# ---------------------------------------------------------------- how it works + model
+a, b = st.columns(2, gap="medium")
+with ui.card("how", "How a text is classified", container=a):
+    ui.steps([
+        ("done", "1 · Model", "The pretrained model scores the text as negative, neutral or positive; the most likely "
+                              "class is the model label."),
+        ("done", "2 · Signals", "Only for negative texts: seven transparent signals are checked (strong negativity, "
+                                "escalation, repeated contact, profanity, urgency, shouting, exclamations)."),
+        ("done", "3 · Rule", f"With at least {rules.get('min_signals', 2)} signals the text becomes highly "
+                             "unsatisfied, and the signals that fired are recorded as the reason."),
+    ])
+with ui.card("model", "Model information", container=b):
+    ui.detail_list([
+        ("Model", model_cfg.get("name", "?")), ("Training", "Pretrained, used as-is (not fine-tuned)"),
+        ("Classes", "Negative, neutral, positive"), ("Rule layer", RULE_VERSION),
+        ("Strong negativity", f"p(negative) ≥ {rules.get('strong_negative_prob', 0.85)}"),
+        ("Escalation threshold", f"≥ {rules.get('min_signals', 2)} signals"),
+        ("Live analysis here", "RoBERTa" if rt.backend == "transformer" else "VADER lexicon baseline (low memory)"),
+        ("Fallback", "VADER when the transformer cannot load or memory is below 1 GB"),
+    ])
+
+# ---------------------------------------------------------------- data sources
+ui.section("Data sources")
 data = [
     (ui.DATA_SOURCES["synthetic"][0], "Demonstration",
-     "1,000 synthetic ServiceNow-style incident tickets generated for this proof of concept."),
+     "1,000 synthetic ServiceNow-style incident tickets generated deterministically for this proof of concept. They "
+     "power the Monitor and Investigate pages and are never used to claim accuracy."),
     (ui.DATA_SOURCES["real"][0], "Research",
-     "The public Customer Support on Twitter dataset (Kaggle, DOI 10.34740/kaggle/dsv/8841, CC BY-NC-SA 4.0). "
-     "Only aggregate statistics are shown; raw tweets are not published."),
+     "Customer Support on Twitter (Kaggle, DOI 10.34740/kaggle/dsv/8841, CC BY-NC-SA 4.0). A random sample of 6,000 "
+     "messages was scored; only aggregate statistics are published."),
     (":gray-badge[:material/fact_check: Human labels]", "Evaluation",
-     "A human-labelled subset of TWCS (in progress). The only data used to measure accuracy."),
+     "A blinded, human-labelled subset of TWCS (in progress). The only data used to measure accuracy."),
 ]
-for col, (badge, title, body) in zip(st.columns(3), data):
-    with col.container(border=True, height="stretch"):
-        st.markdown(f"**{title}**  \n{badge}")
+for i, (col, (badge, title, body)) in enumerate(zip(st.columns(3, gap="medium"), data)):
+    with ui.card(f"source-{i}", title, container=col):
+        st.markdown(badge)
         st.markdown(body)
 
-ui.section("Privacy")
-st.markdown("Text entered in *Analyse text* is processed in memory and not stored.")
-st.caption(f"Runtime mode: {runtime().mode}.")
+# ---------------------------------------------------------------- methodology, privacy, limitations
+c, d = st.columns(2, gap="medium")
+with ui.card("method", "Methodology", container=c):
+    ui.insights([
+        "Model outputs are **predictions**, never presented as ground truth.",
+        "Accuracy is measured **only** against human labels on real tweets, separately for a representative random "
+        "subset and an enriched subset.",
+        "Research figures carry **95% Wilson intervals** for sampling error.",
+        "Trend anomalies use a **robust z-score** (median and MAD) of weekly dissatisfied counts, threshold 2.",
+        "Recurring issues are **TF-IDF + k-means** groups: leads for investigation, not root causes.",
+    ])
+with ui.card("privacy", "Privacy", container=d):
+    ui.insights([
+        "Text entered in **Analyse text** is processed in memory and **not stored**.",
+        "The hosted app ships **only aggregates** of real data: no tweet text, IDs or authors.",
+        "**No third-party requests**: no external fonts, scripts or analytics; usage statistics are disabled.",
+        "The theme preference is kept in your browser only.",
+    ])
+with ui.card("limits", "Known limitations"):
+    ui.insights([
+        "**Accuracy is not yet known**: the human annotation is pending.",
+        "**Highly unsatisfied** over-triggers on recurrence wording (\"still\", \"again\", waiting times). The human "
+        "evaluation decides whether the rule layer is kept, not hand-tuning.",
+        "The **VADER** fallback is much weaker than RoBERTa (13/18 vs 18/18 on test sentences).",
+        "Demo tickets are **synthetic**: their patterns, including the three incident waves, were designed in.",
+        "TWCS covers **Oct–Dec 2017** Twitter support conversations only.",
+        "No per-visitor rate limiting; text analysis is processed one request at a time per server.",
+    ])
+st.caption(f"Version {__version__} · rules {RULE_VERSION} · runtime mode: {rt.mode}")

@@ -217,3 +217,21 @@
 - **Bug found by the new test:** charts with identical content in two cards raised `StreamlitDuplicateElementId`. Every card chart now gets a unique key.
 - New test renders the results layout from an artificial report in a temporary folder (never shipped) and checks that the pending page shows no accuracy.
 - Tests: 56 passed.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 7: About, accessibility, responsive, verification
+- **About** rewritten as product documentation: overview, an architecture flow (data → SQLite → engine → analytics → public export → web app), how a text is classified, model information (thresholds read from `settings.yaml`), data sources, methodology, privacy, known limitations, version.
+- **Honesty fix:** VADER returns pseudo-probabilities, not calibrated probabilities. Analyse text now labels them "lexicon score" and "pseudo-probabilities, not calibrated" and explains the compound-score rule. RoBERTa output keeps "probabilities" and "confidence".
+- **Layout fixes from responsive testing:**
+  - KPI rows get one column per card and step down to 2 and 1 columns through container queries, so an open sidebar is accounted for;
+  - KPI labels and context lines wrap instead of being cut off, and cards in a row have equal heights;
+  - fact lists and insight lists wrap in narrow cards, with a stacked fact list for the Recurring issues lead cards;
+  - the explorer list column is wider;
+  - the research sentiment axis wraps "Highly unsatisfied", and bar labels sit outside the bars.
+- **Verified in the browser:**
+  - all 9 pages at 375 px (phone), 768 px (tablet) and 1280 px: no errors and no page-level sideways overflow;
+  - both themes;
+  - 0 third-party requests (77 resources, all from the app's own origin);
+  - theme switcher persistence.
+- Screenshots of all 9 pages in light and dark: `docs/evidence/ui-redesign-2026-12-03/` (git-ignored, local).
+- Tests: 58 passed. New checks: focus-visible, reduced motion, container-query KPI grid and wrapping rules exist; no page reads raw TWCS, processed data, the local DB or the annotation key.
+- Data, analytics, engine and pipeline unchanged; `app_data/` untouched by the redesign.
