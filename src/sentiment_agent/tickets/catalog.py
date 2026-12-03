@@ -109,48 +109,12 @@ ERRORS = ["Error 0x80070005", "Connection timed out", "Authentication failed (40
           "Installation failed: code 1603", "RFC error: partner not reached", "Session expired"]
 TIMES = ["9 AM", "yesterday evening", "Monday", "last night", "this morning"]
 
-# ---- customer follow-up comment fragments by intended tone ----------------------------------------
-COMMENTS = {
-    "positive": [
-        "Thanks {agent}, {noun} is working perfectly now. Really appreciate the quick help!",
-        "Great support as always - {noun} is fixed and I can continue my work. Thank you.",
-        "Issue resolved within the hour. Very happy with the service, thanks a lot.",
-        "Thank you for the clear instructions, everything works fine now.",
-        "Excellent, {noun} is back to normal. Thanks for following up so quickly.",
-        "Much appreciated! The fix worked and the explanation was very helpful.",
-        "Works now. Thanks {agent} for staying on the call until it was sorted.",
-    ],
-    "neutral": [
-        "Could you please share an ETA for {noun}?",
-        "I have attached the screenshot of the error as requested.",
-        "Please let me know if you need any more details from my side.",
-        "I will be available after 3 PM for the remote session.",
-        "Noted. I will test {noun} again tomorrow morning and update the ticket.",
-        "Is there a workaround I can use until {noun} is fixed?",
-        "Restarted the laptop as suggested. Will confirm once I check again.",
-    ],
-    "negative": [
-        "{noun} is still not working after the suggested fix. This is affecting my work.",
-        "I am not happy with the delay. I raised this two days ago and there is no update.",
-        "The workaround did not help. I still cannot use {noun} properly.",
-        "This keeps happening every week and it is getting frustrating.",
-        "The ticket was closed but the problem is not solved. Please reopen it.",
-        "Very slow response. I have a deadline and {noun} is still a problem.",
-        "Disappointed - I was told it would be fixed yesterday but nothing changed.",
-    ],
-    "highly_unsatisfied": [
-        "This is the THIRD time I am raising this ticket. {noun} has been broken for days and nobody responds. "
-        "Completely unacceptable - escalate to your manager immediately!!!",
-        "Still waiting after 4 days. I am losing customers because {noun} does not work. Worst support I have "
-        "experienced, I want this escalated NOW.",
-        "Absolutely ridiculous. You closed my ticket again without fixing anything. I will raise a formal "
-        "complaint with IT leadership.",
-        "I have called 5 times and sent several emails. Nobody has helped. This is a joke - I cannot work at all!!!",
-        "Unacceptable service. {noun} keeps failing every single day and my whole team is blocked. Escalate this "
-        "urgently.",
-        "Fed up with this. Third reopen, same useless response. Please get a supervisor involved immediately.",
-    ],
-}
+# ---- customer follow-up comments -------------------------------------------------------------------
+# Comment text is composed in tickets/comments.py from issue-aware phrase banks and the ticket's own facts.
+# Until v0.2 it was one of 27 fixed sentences, drawn from the generator's main random stream. The pool sizes
+# below are kept ONLY so the generator consumes exactly the same main-stream draws as before, which keeps
+# every non-comment ticket field (dates, priorities, SLA results, tones...) byte-identical.
+LEGACY_COMMENT_POOL_SIZES = {"positive": 7, "neutral": 7, "negative": 7, "highly_unsatisfied": 6}
 
 CLOSE_NOTES = {
     "vpn_drop": "Updated VPN client and adjusted keep-alive settings.",

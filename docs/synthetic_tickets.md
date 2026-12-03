@@ -13,4 +13,13 @@
   - VPN drops from 2026-08-10 (6 days, +45 tickets)
   - Outlook sync failures from 2026-09-21 (5 days, +40)
   - SAP login errors from 2026-10-26 (4 days, +35)
+- **Customer comments** (`src/sentiment_agent/tickets/comments.py`, since 2026-12-03):
+  - Composed from short parts (opener, issue-specific status, impact, wait or reopen remark, request, sign-off), using phrase lists for each of the 16 issue types.
+  - Every claim follows the ticket's own facts. "Fixed" or "closed" only on resolved tickets, reopen remarks only if the ticket was reopened, delay complaints only if the SLA was breached or the wait was long. Waiting times quoted are the ticket's real ones.
+  - Capitals and "!!!" appear only in the highly-unsatisfied tone.
+  - The text comes from its own per-ticket random stream (`comment_rng`). The main stream still makes exactly the same draws as v0.2, so **every other field, including the intended tone, is byte-identical to the v0.2 dataset**. Tests enforce this against `app_data/demo.db` and a recorded fingerprint.
+  - Measured on the 1,000-ticket dataset: 877 of 887 comments are different (98.9%; v0.2: 204, 23%). At most 3 tickets share a comment (v0.2: 41). 99.9% name their own issue (v0.2: 46.8%). There are no contradictions with ticket facts (v0.2: 131).
+  - The wording is written to be realistic, **not** tuned to make the model agree with the intended tone.
+  - **Status:** the tracked `app_data/demo.db` still holds the v0.2 comments and their RoBERTa predictions. Regenerating it needs a rescore with the same RoBERTa model, which is planned separately. It must not be rescored with VADER: the steps are `generate-tickets`, a fresh `data/db`, `ingest-tickets`, `score --target tickets`, `export-public`. Do not use `build-all`.
+  - Short descriptions and descriptions are still template-based. Redesigning them is optional and has not been done.
 - **`gen_intended_tone`:** records the tone template the generator used. It is **not** a human label. Comparing model output against it would only measure how well the model reads our own templates, not real-world performance, so the app never reports it as accuracy.

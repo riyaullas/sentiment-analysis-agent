@@ -5,6 +5,8 @@ Design notes
 - Realistic correlations: customer tone is drawn with higher dissatisfaction for SLA breaches, reopens,
   high priority and incident waves. The drawn tone is stored as `gen_intended_tone` purely to document
   how the text was generated. It is NOT a human label and is never used to report model accuracy.
+- Customer comment text is composed by tickets/comments.py from its own per-ticket random stream. The main
+  stream makes the same draws as v0.2, so all other fields are byte-identical to the v0.2 dataset.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ import pandas as pd
 from ..config import Settings
 from ..logging_utils import get_logger
 from . import catalog as C
+from .comments import CommentContext, comment_rng, compose
 
 log = get_logger(__name__)
 PRIORITY_MATRIX = {(1, 1): 1, (1, 2): 2, (2, 1): 2, (1, 3): 3, (2, 2): 3, (3, 1): 3, (2, 3): 4, (3, 2): 4,
@@ -33,6 +36,18 @@ def _fill(rng: random.Random, template: str, noun: str = "", agent: str = "") ->
     out = template.format(location=rng.choice(C.LOCATIONS), app=rng.choice(C.APPS), err=rng.choice(C.ERRORS),
                           time=rng.choice(C.TIMES), noun=noun, agent=agent.split()[0] if agent else "")
     return out[:1].upper() + out[1:]
+
+
+def _consume_legacy_comment_draws(rng: random.Random, tone: str) -> None:
+    """Advance the main stream exactly as the v0.2 template comment did (template pick + _fill's 4 picks).
+
+    Comment text now comes from its own stream (comments.comment_rng). Keeping these draws means every other
+    ticket field stays byte-identical to the existing dataset. rng.choice(seq) consumes randomness based only
+    on len(seq), so choosing from ranges of the same lengths is equivalent.
+    """
+    rng.choice(range(C.LEGACY_COMMENT_POOL_SIZES[tone]))
+    for pool in (C.LOCATIONS, C.APPS, C.ERRORS, C.TIMES):
+        rng.choice(range(len(pool)))
 
 
 def _tone(rng: random.Random, priority: int, sla_breached: bool, reopens: int, wave: bool) -> str:
@@ -105,13 +120,15 @@ def generate_tickets(n: int, seed: int, start: str, end: str) -> pd.DataFrame:
             close_notes = C.CLOSE_NOTES[key]
         tone = _tone(rng, priority, sla_breached, reopens, wave)
         has_comment = rng.random() < 0.88
-        comment = _fill(rng, rng.choice(C.COMMENTS[tone]), noun=noun, agent=agent) if has_comment else None
+        if has_comment:
+            _consume_legacy_comment_draws(rng, tone)
         comment_at = None
         if has_comment:
             base = resolved_at or (opened + timedelta(hours=min(res_hours, 48)))
             comment_at = base + timedelta(hours=rng.uniform(0.2, 20))
-        rows.append({
-            "number": f"INC{10000 + i:07d}",
+        number = f"INC{10000 + i:07d}"
+        row = {
+            "number": number,
             "opened_at": opened.isoformat(timespec="seconds"),
             "caller_id": f"user_{rng.randint(1, 420):04d}",
             "department": rng.choice(C.DEPARTMENTS),
@@ -126,11 +143,18 @@ def generate_tickets(n: int, seed: int, start: str, end: str) -> pd.DataFrame:
             "resolved_at": resolved_at.isoformat(timespec="seconds") if resolved_at else None,
             "closed_at": closed_at.isoformat(timespec="seconds") if closed_at else None,
             "close_code": close_code, "close_notes": close_notes,
-            "customer_comment": comment,
+            "customer_comment": None,
             "customer_comment_at": comment_at.isoformat(timespec="seconds") if comment_at else None,
             "gen_intended_tone": tone if has_comment else None,
             "data_origin": "synthetic_demo",
-        })
+        }
+        if has_comment:  # written last, from its own stream: never affects any other field
+            ctx = CommentContext(
+                tone=tone, issue_key=key, noun=noun, agent=agent.split()[0], is_open=resolved_at is None,
+                reopens=reopens, sla_breached=bool(sla_breached), sla_hours=sla_h,
+                wait_hours=(comment_at - opened).total_seconds() / 3600, wave=wave, location=row["location"])
+            row["customer_comment"] = compose(ctx, comment_rng(seed, number))
+        rows.append(row)
     df = pd.DataFrame(rows)
     log.info("Generated %d synthetic tickets (%d in incident waves)", len(df), n_wave)
     return df

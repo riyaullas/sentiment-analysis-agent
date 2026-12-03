@@ -74,3 +74,19 @@
 - Fixed: Recurring issues "Dissatisfied" column format (0.58 was shown as "1%"); four charts in Plotly's default blue.
 - Tests: 27 passed (app tests now switch pages via `AppTest.switch_page`). `scripts/smoke_e2e.py` updated for the new menu but not run (Playwright not installed locally).
 - Open for later phases: KPI labels cut off at laptop width, repeated demo banner, dropdown-based ticket detail.
+
+## 2026-12-03 — Synthetic customer comments redesign (separate milestone)
+- Root cause of repeated comments: the generator wrote every comment from 27 fixed sentences (14 with no variable part). There was no duplication in ingestion or scoring.
+- New `tickets/comments.py`: comments composed from issue-specific phrase banks and the ticket's own facts (state, reopens, SLA, real waiting time, incident wave). Capitals and "!!!" only in the highly-unsatisfied tone. Wording is not tuned to the model.
+- Separate per-ticket random stream for comment text. The main stream's draws are unchanged, so all non-comment fields, including the intended tone, are byte-identical to v0.2 (tested against `app_data/demo.db` and a recorded SHA-256).
+- Before → after, 1,000 tickets, 887 with a comment:
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Different comments | 204 (23.0%) | 877 (98.9%) |
+  | Most tickets sharing one comment | 41 | 3 |
+  | Comment names its own issue | 46.8% | 99.9% |
+  | Contradictions with ticket facts | 131 | 0 |
+
+- Tests: 39 passed (12 new in `tests/test_comments.py`: identical ticket facts, determinism, diversity, tone style, context consistency).
+- **Not done yet:** `app_data/demo.db` and the exports are unchanged and still show the v0.2 comments with their RoBERTa predictions. Regenerating them needs a RoBERTa rescore (torch plus a model download), which needs approval. Never rescore with VADER. The local `data/synthetic` CSV is also still the v0.2 one.
