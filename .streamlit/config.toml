@@ -19,6 +19,8 @@ showErrorDetails = "none"  # do not leak stack traces to visitors
 [theme]
 baseRadius = "0.6rem"
 showSidebarBorder = true
+headingFontSizes = ["2rem", "1.4rem", "1.15rem"]   # h1-h3; the defaults (2.75rem h1) wrapped to 3 lines on phones
+metricValueFontSize = "1.75rem"
 
 [theme.light]
 primaryColor = "#4F46E5"

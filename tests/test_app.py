@@ -9,7 +9,7 @@ APP = str(ROOT / "app" / "streamlit_app.py")
 # page file (relative to the app script) -> a word its title must contain
 PAGES = {"views/overview.py": "overview", "views/tracker.py": "dissatisfaction", "views/recurring.py": "recurring",
          "views/trends.py": "trends", "views/explorer.py": "explorer", "views/analyse.py": "analyse",
-         "views/research.py": "research", "views/evaluation.py": "evaluation", "views/about.py": "about"}
+         "views/research.py": "insights", "views/evaluation.py": "evaluation", "views/about.py": "about"}
 
 pytestmark = pytest.mark.skipif(not (ROOT / "app_data" / "demo.db").exists(),
                                 reason="app_data/demo.db not built (run export-public)")

@@ -47,11 +47,14 @@ PAGES = {
 }
 
 
+ASSETS = ROOT / "app" / "assets"
+
+
 def main() -> None:
+    st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "mark.svg"), size="medium")
     nav = st.navigation(PAGES)
     with st.sidebar:
         st.divider()
-        st.markdown("**Sentiment Analysis Agent**")
         try:
             backend = "RoBERTa (pretrained)" if runtime().backend == "transformer" else "VADER (lexicon baseline)"
             st.caption(f"ITSM sentiment analytics · v{__version__}  \nLive analysis model: {backend}")

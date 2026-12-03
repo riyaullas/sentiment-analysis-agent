@@ -38,7 +38,7 @@ COLUMN_NAMES = {
     "number": "Ticket", "opened_at": "Opened", "priority": "Priority", "state": "State", "category": "Category",
     "assignment_group": "Assignment group", "sentiment": "Sentiment", "signals": "Signal count",
     "reasons": "Signals", "customer_comment": "Customer comment", "short_description": "Summary",
-    "confidence": "Model confidence", "cluster": "Cluster", "top_terms": "Top terms", "tickets": "Tickets",
+    "confidence": "Model confidence", "cluster": "Group", "top_terms": "Top terms", "tickets": "Tickets",
     "main_category": "Main category", "dissatisfied_share": "Dissatisfied", "highly_unsatisfied": "Highly unsatisfied",
     "reopened": "Reopened", "peak_week": "Peak week", "peak_week_tickets": "Tickets in peak week",
     "example": "Example ticket", "week": "Week", "total": "Tickets", "dissatisfied": "Dissatisfied tickets",
@@ -103,6 +103,75 @@ def style(fig, *, x: str | None = None, y: str | None = None, legend: bool = Tru
     fig.update_xaxes(automargin=True, tickangle=0)
     fig.update_yaxes(automargin=True)
     return fig
+
+
+# ---------------------------------------------------------------- components (phase 2)
+BADGE_COLORS = {"positive": "green", "neutral": "gray", "negative": "orange", "highly_unsatisfied": "red"}
+DATA_SOURCES = {
+    "synthetic": (":violet-badge[:material/science: Synthetic demo data]",
+                  "1,000 synthetic ServiceNow-style tickets generated for this proof of concept. Sentiment is the "
+                  "model's prediction; it is never used to claim real-world accuracy."),
+    "real": (":blue-badge[:material/public: Real data · TWCS 2017]",
+             "Customer Support on Twitter (Kaggle, CC BY-NC-SA 4.0). Aggregates only: no tweet text, IDs or "
+             "authors are published."),
+}
+PREDICTION_BADGE = ":orange-badge[:material/psychology: Model predictions, not human labels]"
+
+
+def page_header(title: str, subtitle: str, source: str | None = None, badges: tuple[str, ...] = ()) -> None:
+    """Title, data-source chip(s) and a one-line subtitle. Replaces the large banner repeated on every page."""
+    st.title(title)
+    chips = ([DATA_SOURCES[source][0]] if source else []) + list(badges)
+    if chips:
+        st.markdown(" ".join(chips))
+    note = DATA_SOURCES[source][1] if source else ""
+    st.caption(f"{subtitle}  \n{note}" if note else subtitle)
+
+
+def sentiment_badge(cat: str) -> str:
+    """Markdown for a coloured sentiment pill."""
+    return f":{BADGE_COLORS.get(cat, 'gray')}-badge[{pretty(cat)}]"
+
+
+def signal_names(reasons) -> list[str]:
+    text = signals_text(reasons)
+    return [s for s in text.split(", ") if s]
+
+
+def signal_chips(reasons) -> str:
+    """Markdown for grey signal chips, or an em dash when no signal fired."""
+    names = signal_names(reasons)
+    return " ".join(f":gray-badge[{n}]" for n in names) if names else "—"
+
+
+def kpi_row(cards: list[dict]) -> None:
+    """KPI cards that wrap onto extra rows on narrow screens.
+
+    Each card: label, value, and optionally context (grey line under the value), help, trend (list of numbers
+    for a sparkline) and chart ('line' | 'bar' | 'area').
+    """
+    with st.container(horizontal=True, gap="small"):
+        for c in cards:
+            st.metric(c["label"], c["value"], delta=c.get("context"), delta_color="off", delta_arrow="off",
+                      help=c.get("help"), border=True, width=c.get("width", "stretch"),
+                      chart_data=c.get("trend"), chart_type=c.get("chart", "line"))
+
+
+def empty_state(title: str, body: str, steps: list[tuple[bool, str]] | None = None,
+                icon: str = ":material/hourglass_top:") -> None:
+    """A designed 'nothing here yet' card with an optional progress checklist."""
+    with st.container(border=True):
+        st.markdown(f"#### {icon} {title}")
+        st.markdown(body)
+        for done, text in steps or []:
+            mark = ":green[:material/check_circle:]" if done else ":gray[:material/radio_button_unchecked:]"
+            st.markdown(f"{mark} {text}")
+
+
+def section(title: str, caption: str | None = None) -> None:
+    st.subheader(title)
+    if caption:
+        st.caption(caption)
 
 
 def chart(fig, container=None) -> None:

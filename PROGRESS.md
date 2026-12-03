@@ -90,3 +90,26 @@
 
 - Tests: 39 passed (12 new in `tests/test_comments.py`: identical ticket facts, determinism, diversity, tone style, context consistency).
 - **Not done yet:** `app_data/demo.db` and the exports are unchanged and still show the v0.2 comments with their RoBERTa predictions. Regenerating them needs a RoBERTa rescore (torch plus a model download), which needs approval. Never rescore with VADER. The local `data/synthetic` CSV is also still the v0.2 one.
+
+## 2026-12-03 — UI redesign, phase 2 (components)
+- Components in `app/ui.py`:
+  - `page_header`: title, data-source chip and subtitle. It replaces the large "Demonstration data" banner that was repeated on 5 pages; the disclaimer text is kept in the subtitle.
+  - `kpi_row`: bordered KPI cards with a context line, wrapping on narrow screens.
+  - Sentiment pills and signal chips.
+  - `empty_state` with a progress checklist.
+  - `section` headings.
+- Sidebar logo and app mark (`app/assets/`, local SVGs; no external requests). Smaller h1 and KPI value sizes in the theme.
+- Applied to all 9 pages:
+  - KPI summary strips on Tracker, Recurring issues, Trends and Real-data insights.
+  - Ticket detail rebuilt as a card with pills, signal chips and a side panel.
+  - Analyse text: model-in-use and "nothing stored" badges, a multi-line summary and signal chips.
+  - Model evaluation: designed "awaiting human labels" state with the 4-step progress list.
+  - About: structured into "How it works" and "Data" cards.
+  - Methodology moved into expanders at the top of each page.
+- Checked in the browser:
+  - 0 errors on all 9 pages.
+  - No cut-off KPI labels at 1024 px or 1440 px.
+  - Phone: title on one line, first chart about one screen down instead of two, no sideways scrolling.
+  - Dark mode applied.
+- Tests: 39 passed. Nothing about the data or the analysis changed.
+- Next (phase 3): page-level layouts, e.g. selecting a table row to open a ticket instead of the dropdown, example lines on Analyse text, and chart text alternatives.

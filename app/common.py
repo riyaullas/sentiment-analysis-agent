@@ -7,10 +7,6 @@ import streamlit as st
 from sentiment_agent.analytics import queries as Q
 from sentiment_agent.db.database import Database
 from sentiment_agent.runtime import resolve_runtime
-from ui import pretty
-
-DEMO_BANNER = ("**Demonstration data** — 1,000 synthetic ServiceNow-style tickets generated for this proof of "
-               "concept. Sentiment shown is the model's prediction; it is not used to claim real-world accuracy.")
 
 
 @st.cache_resource(show_spinner=False)
@@ -40,7 +36,3 @@ def engine():
         return SentimentEngine(settings, backend=VaderBackend())
     return SentimentEngine(settings)
 
-
-def sentiment_badge(cat: str) -> str:
-    color = {"positive": "green", "neutral": "gray", "negative": "orange", "highly_unsatisfied": "red"}.get(cat, "gray")
-    return f":{color}[{pretty(cat)}]"
