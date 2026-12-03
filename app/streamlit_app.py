@@ -24,7 +24,10 @@ st.set_page_config(page_title="Sentiment Analysis Agent", page_icon=":material/i
                    menu_items={"About": f"Sentiment Analysis Agent v{__version__}"})
 setup_logging()
 
+import ui  # noqa: E402
 from common import runtime  # noqa: E402  (imported after set_page_config)
+
+ui.inject_theme()
 
 PAGES = {
     "Monitor": [

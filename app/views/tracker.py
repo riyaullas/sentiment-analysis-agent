@@ -43,7 +43,7 @@ ui.kpi_row([
 ])
 
 if view.empty:
-    ui.empty_state("No tickets match these filters", "Try another sentiment, or clear the assignment-group filter.",
+    ui.empty_state("tracker", "No tickets match these filters", "Try another sentiment, or clear the assignment-group filter.",
                    icon=":material/filter_alt_off:")
 else:
     st.caption(f"{len(view):,} tickets, sorted by number of dissatisfaction signals, then negativity.")

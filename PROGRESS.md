@@ -134,3 +134,11 @@
   - 39 tests passed.
 - Predicted ticket sentiment (model predictions, not ground truth): positive 212 → 233, neutral 203 → 221, negative 313 → 269, highly unsatisfied 272 → 277. Dissatisfied share 58.5% → 54.6%.
 - 80 of the 248 negative-tone comments are predicted highly unsatisfied, through wording such as waiting times and "still". This is the known recurrence over-trigger; the human-labelled evaluation decides it, not hand-tuning.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 1: design foundation
+- `app/assets/theme.css` is the single stylesheet: design tokens for colour, typography, spacing, radii and shadows, defined for light and dark, plus card, KPI, navigation, table, input, tooltip, insight, progress-step and probability-bar styles. Pages add no CSS.
+- Active theme published as `<html data-sa-theme>` by a small script that reads the theme Streamlit actually renders. It therefore stays correct whichever control changed the theme.
+- `.streamlit/config.toml` aligned: the theme background is the card surface (white or navy); the page canvas comes from the tokens. All text and sentiment colours are at least 4.5:1 on their surfaces.
+- `app/ui.py` components: `page_header` (with section eyebrow), `card`, `chart_card`, `kpi_row` (tone accents), `insights`, `detail_list`, `quote`, `steps`, `prob_bar`, `empty_state`, and a theme switcher (wired up in milestone 2).
+- Learned: `st.html` strips `<style>`, so the stylesheet is shipped once via `st.markdown(..., unsafe_allow_html=True)` in `ui.inject_theme()`.
+- Tests: 47 passed. New `tests/test_ui.py` covers: tokens defined in both themes, no page-level CSS, theme key matches the bundled Streamlit frontend, contrast at least 4.5:1, Python and CSS colours consistent, HTML components escape input, readable labels.

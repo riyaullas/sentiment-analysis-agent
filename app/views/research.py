@@ -10,7 +10,7 @@ ui.page_header("Real-data insights", "Model predictions on a random sample of re
 rt = runtime()
 s = rt.json_artifact("twcs_research_summary.json")
 if not s:
-    ui.empty_state("Research summary not available", "This deployment does not include the aggregate TWCS "
+    ui.empty_state("research", "Research summary not available", "This deployment does not include the aggregate TWCS "
                    "summary (`app_data/twcs_research_summary.json`).", icon=":material/cloud_off:")
     st.stop()
 accent = ui.palette()["accent"]

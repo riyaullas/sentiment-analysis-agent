@@ -1,0 +1,89 @@
+"""Design-system regression tests: tokens, theme switching contract, contrast and safe rendering."""
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "app"))
+import ui  # noqa: E402
+
+CSS = (ROOT / "app" / "assets" / "theme.css").read_text(encoding="utf-8")
+
+
+def _block(selector: str) -> str:
+    m = re.search(re.escape(selector) + r"\s*\{(.*?)\n\}", CSS, re.S)
+    assert m, selector
+    return m.group(1)
+
+
+def test_every_colour_token_is_defined_for_both_themes():
+    light = set(re.findall(r"(--sa-[a-z0-9-]+):", _block(":root")))
+    dark = set(re.findall(r"(--sa-[a-z0-9-]+):", _block('html[data-sa-theme="dark"]')))
+    colour_tokens = {t for t in light if not t.startswith(("--sa-radius", "--sa-space", "--sa-font", "--sa-tracking"))}
+    assert colour_tokens <= dark, sorted(colour_tokens - dark)
+
+
+def test_pages_add_no_css_of_their_own():
+    for page in (ROOT / "app" / "views").glob("*.py"):
+        text = page.read_text(encoding="utf-8")
+        assert "<style" not in text and "unsafe_allow_html" not in text, page.name
+
+
+def test_theme_storage_key_matches_bundled_streamlit_frontend():
+    """The in-app switcher writes Streamlit's own stored theme. Fail loudly if an upgrade changes the key."""
+    import streamlit
+    js_dir = Path(streamlit.__file__).parent / "static" / "static" / "js"
+    bundle = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in js_dir.glob("*.js")
+                     if "CACHED_THEME_VERSION" in p.read_text(encoding="utf-8", errors="ignore"))
+    assert "stActiveTheme-${window.location.pathname}" in bundle
+    assert re.search(r"var \w+=2,\w+=`stActiveTheme-\$\{window\.location\.pathname\}`", bundle)
+    assert ui.THEME_STORAGE_KEY.endswith("-v2")
+    for choice in ("Light", "Dark", "System"):
+        assert f'`{choice}`' in bundle  # the values Streamlit accepts
+
+
+def _contrast(a: str, b: str) -> float:
+    def lum(h):
+        r = [int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        f = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in r]
+        return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]
+    x, y = lum(a), lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+
+@pytest.mark.parametrize("theme,surface", [("light", "#FFFFFF"), ("dark", "#111A2E")])
+def test_sentiment_and_accent_colours_meet_contrast(theme, surface):
+    pal = ui._PALETTE[theme]
+    for name, colour in {**pal["sentiment"], "accent": pal["accent"]}.items():
+        assert _contrast(colour, surface) >= 4.5, (theme, name, colour)
+
+
+def test_sentiment_colours_are_consistent_between_python_and_css():
+    for theme, block in (("light", ":root"), ("dark", 'html[data-sa-theme="dark"]')):
+        css = _block(block)
+        for key, token in (("positive", "positive"), ("neutral", "neutral"), ("negative", "negative"),
+                           ("highly_unsatisfied", "highly")):
+            assert f"--sa-{token}: {ui._PALETTE[theme]['sentiment'][key]};" in css, (theme, key)
+
+
+def test_html_components_escape_their_input(monkeypatch):
+    captured = []
+    monkeypatch.setattr(ui.st, "html", lambda body, **kw: captured.append(body))
+    ui.detail_list([("Comment", "<script>alert(1)</script>")])
+    ui.quote("<img src=x onerror=alert(1)>")
+    joined = "".join(captured)
+    assert "<script>alert" not in joined and "<img" not in joined
+    assert "&lt;script&gt;" in joined
+
+
+def test_labels_are_human_readable():
+    df = pd.DataFrame({"sentiment": ["highly_unsatisfied"], "reasons": ["strong_negative,repeated_contact"],
+                       "opened_at": [pd.Timestamp("2026-06-01")]})
+    out = ui.for_display(df)
+    assert list(out.columns) == ["Sentiment", "Signals", "Opened"]
+    assert out.iloc[0]["Sentiment"] == "Highly unsatisfied"
+    assert out.iloc[0]["Signals"] == "Strong negativity, Repeated contact"
+    assert set(ui.SIGNAL_HELP) == set(ui.SIGNAL_NAMES.values())

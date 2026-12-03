@@ -10,14 +10,12 @@ ui.page_header("Model evaluation", "Accuracy is measured only against human labe
 rt = runtime()
 ev = rt.json_artifact("evaluation_latest.json")
 if not ev:
-    ui.empty_state(
-        "Evaluation pending: awaiting human labels",
-        "No accuracy figures are shown until real tweets have been labelled by people. "
-        "This is the step that tells us how far the model and the *highly unsatisfied* rule can be trusted.",
-        steps=[(True, "Blinded annotation batch prepared: 300 random + 200 enriched tweets"),
-               (False, "Human annotation by at least 2 annotators, following the annotation guidelines"),
-               (False, "Inter-annotator agreement checked (Cohen's κ)"),
-               (False, "Accuracy, macro-F1 and confusion matrix published here")])
+    with ui.card("pending", "Evaluation pending: awaiting human labels",
+                 "No accuracy figures are shown until real tweets have been labelled by people."):
+        ui.steps([("done", "Annotation batch prepared", "300 random + 200 enriched tweets, blinded"),
+                  ("current", "Human annotation", "At least 2 annotators, following the annotation guidelines"),
+                  ("todo", "Agreement check", "Cohen's κ between annotators"),
+                  ("todo", "Metrics published", "Accuracy, macro-F1 and confusion matrix")])
     st.caption("What will be reported: accuracy and macro-F1 for the 4 categories and for the model's own 3 classes, "
                "separately for the representative random subset and the enriched subset.")
     st.stop()

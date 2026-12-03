@@ -28,7 +28,7 @@ active = sum(bool(x) for x in (q, cat, sen, state))
 st.caption(f"{len(v):,} of {len(df):,} tickets" + (f" · {active} filter{'s' if active > 1 else ''} active"
                                                      if active else ""))
 if v.empty:
-    ui.empty_state("No tickets found", "Try a shorter search term or remove a filter.", icon=":material/search_off:")
+    ui.empty_state("explorer", "No tickets found", "Try a shorter search term or remove a filter.", icon=":material/search_off:")
     st.stop()
 
 st.dataframe(ui.for_display(v[["number", "opened_at", "category", "priority", "state", "short_description",

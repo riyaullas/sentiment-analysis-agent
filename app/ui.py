@@ -1,29 +1,40 @@
-"""Design system for the web app: palette, human-readable labels and the shared chart style.
+"""Design system for the web app: tokens, theme, labels, chart style and shared components.
 
 Presentation only. Nothing here changes data or analysis results; it only decides how they are shown.
+All visual styling lives in app/assets/theme.css; pages compose the components below and add no CSS.
 """
 from __future__ import annotations
 
+import html
+import json
+import re
+from contextlib import contextmanager
+from functools import lru_cache
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
+
+ASSETS = Path(__file__).resolve().parent / "assets"
 
 SENTIMENT_ORDER = ["positive", "neutral", "negative", "highly_unsatisfied"]
 LABEL_NAMES = {"positive": "Positive", "neutral": "Neutral", "negative": "Negative",
                "highly_unsatisfied": "Highly unsatisfied"}
 SENTIMENT_LABEL_ORDER = [LABEL_NAMES[s] for s in SENTIMENT_ORDER]
 
-# Sentiment colours are reserved for sentiment. Every value has at least 4.5:1 contrast on the theme background.
+# Sentiment colours are reserved for sentiment (emerald, slate, orange, rose). Each has >= 4.5:1 contrast on the
+# card surface of its theme. They match --sa-positive/... in theme.css and the *TextColor values in config.toml.
 _PALETTE = {
     "light": {
         "sentiment": {"positive": "#15803D", "neutral": "#64748B", "negative": "#B45309",
                       "highly_unsatisfied": "#BE123C"},
-        "accent": "#4F46E5",
+        "accent": "#4F46E5", "accent_2": "#0EA5E9", "grid": "rgba(15,23,42,0.07)", "muted": "#94A3B8",
         "sequential": ["#EEF2FF", "#C7D2FE", "#818CF8", "#4F46E5", "#312E81"],
     },
     "dark": {
         "sentiment": {"positive": "#4ADE80", "neutral": "#94A3B8", "negative": "#FBBF24",
                       "highly_unsatisfied": "#FB7185"},
-        "accent": "#818CF8",
+        "accent": "#818CF8", "accent_2": "#38BDF8", "grid": "rgba(226,232,240,0.08)", "muted": "#64748B",
         "sequential": ["#1E1B4B", "#3730A3", "#4F46E5", "#818CF8", "#C7D2FE"],
     },
 }
@@ -33,10 +44,19 @@ SIGNAL_NAMES = {
     "repeated_contact": "Repeated contact", "profanity": "Profanity",
     "exclamations": "Repeated exclamation marks", "urgency": "Urgency", "shouting": "Shouting (capitals)",
 }
+SIGNAL_HELP = {
+    "Strong negativity": "The model's probability of negative is at least 0.85.",
+    "Escalation language": "Words such as escalate, manager, complaint, unacceptable, fed up.",
+    "Repeated contact": "Phrases such as 'again', 'still not', 'third time', 'been waiting', 'for days'.",
+    "Profanity": "Swear words aimed at the service.",
+    "Repeated exclamation marks": "Three or more '!' or '?!'.",
+    "Urgency": "Words such as urgent, immediately, can't work, production down.",
+    "Shouting (capitals)": "Several words written in capitals.",
+}
 
 COLUMN_NAMES = {
     "number": "Ticket", "opened_at": "Opened", "priority": "Priority", "state": "State", "category": "Category",
-    "assignment_group": "Assignment group", "sentiment": "Sentiment", "signals": "Signal count",
+    "assignment_group": "Assignment group", "sentiment": "Sentiment", "signals": "Signals (n)",
     "reasons": "Signals", "customer_comment": "Customer comment", "short_description": "Summary",
     "confidence": "Model confidence", "cluster": "Group", "top_terms": "Top terms", "tickets": "Tickets",
     "main_category": "Main category", "dissatisfied_share": "Dissatisfied", "highly_unsatisfied": "Highly unsatisfied",
@@ -45,9 +65,16 @@ COLUMN_NAMES = {
     "robust_z": "Robust z-score",
 }
 
-CHART_CONFIG = {"displayModeBar": False, "displaylogo": False}
+CHART_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
+
+# Streamlit keeps the visitor's theme choice in localStorage under this key (per first-loaded path, version 2).
+# The in-app switcher writes the same value Streamlit's own Settings menu writes. tests/test_ui.py fails if a
+# Streamlit upgrade changes the key.
+THEME_STORAGE_KEY = "stActiveTheme-{path}-v2"
+PAGE_PATHS = ["", "tracker", "recurring", "trends", "explorer", "analyse", "research", "evaluation", "about"]
 
 
+# ---------------------------------------------------------------- theme
 def theme_type() -> str:
     """'light' or 'dark', as reported by the browser session (light if unknown)."""
     try:
@@ -61,6 +88,67 @@ def palette() -> dict:
     return _PALETTE[theme_type()]
 
 
+@lru_cache(maxsize=1)
+def _stylesheet() -> str:
+    return (ASSETS / "theme.css").read_text(encoding="utf-8")
+
+
+_THEME_SYNC_JS = """
+(function () {
+  if (window.__saThemeSync) return;
+  function lum(c) { var m = (c || '').match(/\\d+(\\.\\d+)?/g); if (!m) return 1;
+    return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; }
+  function sync() {
+    var app = document.querySelector('[data-testid="stApp"]'); if (!app) return;
+    var t = lum(getComputedStyle(app).backgroundColor) < 0.5 ? 'dark' : 'light';
+    if (document.documentElement.dataset.saTheme !== t) document.documentElement.dataset.saTheme = t;
+  }
+  sync(); window.__saThemeSync = setInterval(sync, 400);
+})();
+"""
+
+
+def inject_theme() -> None:
+    """Load the design system once per run: stylesheet + a tiny script that publishes the active theme."""
+    # st.html's sanitiser drops <style>; st.markdown with raw HTML is the supported way to ship a stylesheet.
+    st.markdown(f"<style>{_stylesheet()}</style>", unsafe_allow_html=True)
+    st.html(f"<script>{_THEME_SYNC_JS}</script>", unsafe_allow_javascript=True)
+
+
+def _apply_theme_js(choice: str) -> str:
+    value = json.dumps(choice)  # "Light" | "Dark" | "System", exactly as Streamlit stores it
+    slugs = json.dumps([p for p in PAGE_PATHS if p])
+    return f"""
+(function () {{
+  var v = {value}, slugs = {slugs}, cur = window.location.pathname;
+  var base = cur.replace(new RegExp('/(' + slugs.join('|') + ')/?$'), '').replace(/\\/$/, '');
+  var paths = [cur, base + '/', base || '/'];
+  slugs.forEach(function (s) {{ paths.push(base + '/' + s); }});
+  paths.forEach(function (p) {{ try {{ localStorage.setItem('stActiveTheme-' + p + '-v2', JSON.stringify(v)); }} catch (e) {{}} }});
+  window.location.reload();
+}})();
+"""
+
+
+def _on_theme_change() -> None:
+    st.session_state["sa_theme_pending"] = st.session_state.get("sa_theme_choice")
+
+
+def theme_switcher() -> None:
+    """Light / Dark / System switch. Uses Streamlit's own stored preference, then reloads to apply it."""
+    current = theme_type().capitalize()
+    st.segmented_control("Theme", ["Light", "Dark", "System"], default=current, key="sa_theme_choice",
+                         format_func=lambda o: {"Light": ":material/light_mode: Light",
+                                                "Dark": ":material/dark_mode: Dark",
+                                                "System": ":material/contrast: Auto"}[o],
+                         on_change=_on_theme_change, width="stretch",
+                         help="Light, dark, or follow your device setting. The page reloads to apply it.")
+    pending = st.session_state.pop("sa_theme_pending", None)
+    if pending:
+        st.html(f"<script>{_apply_theme_js(pending)}</script>", unsafe_allow_javascript=True)
+
+
+# ---------------------------------------------------------------- labels
 def pretty(cat: str) -> str:
     return LABEL_NAMES.get(cat, cat)
 
@@ -78,6 +166,11 @@ def signals_text(reasons) -> str:
     return ", ".join(SIGNAL_NAMES.get(r.strip(), r.strip()) for r in items if r and r.strip())
 
 
+def signal_names(reasons) -> list[str]:
+    text = signals_text(reasons)
+    return [s for s in text.split(", ") if s]
+
+
 def for_display(df: pd.DataFrame) -> pd.DataFrame:
     """A copy with readable values and column headers, for tables only."""
     out = df.copy()
@@ -89,53 +182,98 @@ def for_display(df: pd.DataFrame) -> pd.DataFrame:
     return out.rename(columns=COLUMN_NAMES)
 
 
+# ---------------------------------------------------------------- chart style
 def style(fig, *, x: str | None = None, y: str | None = None, legend: bool = True, height: int | None = None):
     """Apply the shared chart style. Axis titles are given in plain words, or hidden when None."""
+    pal = palette()
     fig.update_layout(
         xaxis_title=x, yaxis_title=y, showlegend=legend, legend_title_text="",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        margin=dict(l=8, r=8, t=40 if legend else 16, b=8),
-        hoverlabel=dict(font_size=13),
-        bargap=0.25,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=12)),
+        margin=dict(l=4, r=8, t=32 if legend else 8, b=4),
+        hoverlabel=dict(font_size=13), hovermode="closest",
+        bargap=0.28, font=dict(size=12),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        height=height or 340,
     )
-    if height:
-        fig.update_layout(height=height)
-    fig.update_xaxes(automargin=True, tickangle=0)
-    fig.update_yaxes(automargin=True)
+    fig.update_xaxes(automargin=True, tickangle=0, showgrid=False, zeroline=False, linecolor=pal["grid"])
+    fig.update_yaxes(automargin=True, gridcolor=pal["grid"], zeroline=False)
     return fig
 
 
-# ---------------------------------------------------------------- components (phase 2)
-BADGE_COLORS = {"positive": "green", "neutral": "gray", "negative": "orange", "highly_unsatisfied": "red"}
+def chart(fig, container=None) -> None:
+    """Render a chart. A title set on the figure is shown as text above it (cards pass their own title)."""
+    target = container or st
+    title = fig.layout.title.text
+    if title:
+        target.markdown(f"**{title}**")
+        fig.update_layout(title_text=None)
+    target.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme="streamlit")
+
+
+# ---------------------------------------------------------------- components
 DATA_SOURCES = {
     "synthetic": (":violet-badge[:material/science: Synthetic demo data]",
-                  "1,000 synthetic ServiceNow-style tickets generated for this proof of concept. Sentiment is the "
-                  "model's prediction; it is never used to claim real-world accuracy."),
+                  "1,000 synthetic ServiceNow-style tickets generated for this proof of concept. They are not real "
+                  "incidents. Sentiment is the model's prediction and is never used to claim real-world accuracy."),
     "real": (":blue-badge[:material/public: Real data · TWCS 2017]",
              "Customer Support on Twitter (Kaggle, CC BY-NC-SA 4.0). Aggregates only: no tweet text, IDs or "
              "authors are published."),
 }
 PREDICTION_BADGE = ":orange-badge[:material/psychology: Model predictions, not human labels]"
+BADGE_COLORS = {"positive": "green", "neutral": "gray", "negative": "orange", "highly_unsatisfied": "red"}
 
 
-def page_header(title: str, subtitle: str, source: str | None = None, badges: tuple[str, ...] = ()) -> None:
-    """Title, data-source chip(s) and a one-line subtitle. Replaces the large banner repeated on every page."""
-    st.title(title)
-    chips = ([DATA_SOURCES[source][0]] if source else []) + list(badges)
-    if chips:
-        st.markdown(" ".join(chips))
-    note = DATA_SOURCES[source][1] if source else ""
-    st.caption(f"{subtitle}  \n{note}" if note else subtitle)
+def esc(text) -> str:
+    return html.escape("" if text is None else str(text))
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:40] or "x"
+
+
+def page_header(title: str, subtitle: str, *, section: str | None = None, source: str | None = None,
+                badges: tuple[str, ...] = ()) -> None:
+    """Eyebrow (navigation section), title, data-source chips and a one-line subtitle with the disclosure."""
+    with st.container(key="sa-header"):
+        if section:
+            st.html(f'<div class="sa-eyebrow"><span class="sa-dot"></span>{esc(section)}</div>')
+        st.title(title)
+        chips = ([DATA_SOURCES[source][0]] if source else []) + list(badges)
+        if chips:
+            st.markdown(" ".join(chips))
+        note = DATA_SOURCES[source][1] if source else ""
+        st.caption(f"{subtitle}  \n{note}" if note else subtitle)
+
+
+@contextmanager
+def card(key: str, title: str | None = None, description: str | None = None, *, accent: bool = False,
+         container=None):
+    """A surface card. Title and description are rendered inside; content goes in the `with` block."""
+    parent = container or st
+    with parent.container(key=f"sa-card{'-accent' if accent else ''}-{_slug(key)}"):
+        if title or description:
+            st.html((f'<p class="sa-card-title">{esc(title)}</p>' if title else "")
+                    + (f'<p class="sa-card-desc">{esc(description)}</p>' if description else ""))
+        yield
+
+
+def chart_card(key: str, title: str, description: str, fig, *, container=None) -> None:
+    """A chart inside a card, with a plain-language description (also the text alternative of the chart)."""
+    with card(key, title, description, container=container):
+        chart(fig)
+
+
+def kpi_row(cards: list[dict], *, key: str = "main", tone: str | None = None) -> None:
+    """KPI cards that wrap on narrow screens. Each card: label, value, optional context, help, tone."""
+    with st.container(horizontal=True, gap="small", key=f"sa-kpi-{tone or 'plain'}-{_slug(key)}"):
+        for c in cards:
+            st.metric(c["label"], c["value"], delta=c.get("context"), delta_color="off", delta_arrow="off",
+                      help=c.get("help"), border=True, width=c.get("width", "stretch"))
 
 
 def sentiment_badge(cat: str) -> str:
     """Markdown for a coloured sentiment pill."""
     return f":{BADGE_COLORS.get(cat, 'gray')}-badge[{pretty(cat)}]"
-
-
-def signal_names(reasons) -> list[str]:
-    text = signals_text(reasons)
-    return [s for s in text.split(", ") if s]
 
 
 def signal_chips(reasons) -> str:
@@ -144,41 +282,50 @@ def signal_chips(reasons) -> str:
     return " ".join(f":gray-badge[{n}]" for n in names) if names else "—"
 
 
-def kpi_row(cards: list[dict]) -> None:
-    """KPI cards that wrap onto extra rows on narrow screens.
-
-    Each card: label, value, and optionally context (grey line under the value), help, trend (list of numbers
-    for a sparkline) and chart ('line' | 'bar' | 'area').
-    """
-    with st.container(horizontal=True, gap="small"):
-        for c in cards:
-            st.metric(c["label"], c["value"], delta=c.get("context"), delta_color="off", delta_arrow="off",
-                      help=c.get("help"), border=True, width=c.get("width", "stretch"),
-                      chart_data=c.get("trend"), chart_type=c.get("chart", "line"))
+def insights(items: list[str]) -> None:
+    """A list of short findings. Items may contain <b>…</b>; everything else must already be escaped."""
+    if items:
+        st.html('<ul class="sa-insights">' + "".join(f'<li><span class="sa-ico">→</span><span>{i}</span></li>'
+                                                     for i in items) + "</ul>")
 
 
-def empty_state(title: str, body: str, steps: list[tuple[bool, str]] | None = None,
-                icon: str = ":material/hourglass_top:") -> None:
-    """A designed 'nothing here yet' card with an optional progress checklist."""
-    with st.container(border=True):
+def detail_list(pairs: list[tuple[str, str]]) -> None:
+    """Label/value pairs. Values are escaped."""
+    st.html('<dl class="sa-dl">' + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in pairs) + "</dl>")
+
+
+def quote(text: str, meta: str | None = None) -> None:
+    """A readable block for long free text (customer comments). Text is escaped, never rendered as markup."""
+    st.html(f'<blockquote class="sa-quote">{esc(text)}</blockquote>'
+            + (f'<div class="sa-meta" style="margin-top:6px">{esc(meta)}</div>' if meta else ""))
+
+
+def steps(items: list[tuple[str, str, str]]) -> None:
+    """Progress steps: (state 'done'|'current'|'todo', title, description)."""
+    icon = {"done": "✓", "current": "•", "todo": ""}
+    st.html('<ol class="sa-steps">' + "".join(
+        f'<li class="{s}"><span class="sa-step-ico">{icon.get(s, "")}</span><div>'
+        f'<div class="sa-step-title">{esc(t)}</div><div class="sa-step-desc">{esc(d)}</div></div></li>'
+        for s, t, d in items) + "</ol>")
+
+
+def prob_bar(p_negative: float, p_neutral: float, p_positive: float) -> None:
+    """Stacked bar of the model's three class probabilities (the real model output)."""
+    parts = [("neg", "Negative", p_negative), ("neu", "Neutral", p_neutral), ("pos", "Positive", p_positive)]
+    bar = "".join(f'<span class="{c}" style="width:{max(0.0, p) * 100:.1f}%"></span>' for c, _, p in parts)
+    legend = "".join(f'<span><i class="{c}" style="background:var(--sa-{ {"neg": "negative", "neu": "neutral", "pos": "positive"}[c] })"></i>'
+                     f"{n} {p:.2f}</span>" for c, n, p in parts)
+    st.html(f'<div class="sa-prob" role="img" aria-label="Negative {p_negative:.2f}, neutral {p_neutral:.2f}, '
+            f'positive {p_positive:.2f}">{bar}</div><div class="sa-prob-legend">{legend}</div>')
+
+
+def empty_state(key: str, title: str, body: str, *, icon: str = ":material/hourglass_top:") -> None:
+    with card(f"empty-{key}"):
         st.markdown(f"#### {icon} {title}")
         st.markdown(body)
-        for done, text in steps or []:
-            mark = ":green[:material/check_circle:]" if done else ":gray[:material/radio_button_unchecked:]"
-            st.markdown(f"{mark} {text}")
 
 
 def section(title: str, caption: str | None = None) -> None:
     st.subheader(title)
     if caption:
         st.caption(caption)
-
-
-def chart(fig, container=None) -> None:
-    """Render a chart. Its title is shown as app text above the plot, so a legend never collides with it."""
-    target = container or st
-    title = fig.layout.title.text
-    if title:
-        target.markdown(f"**{title}**")
-        fig.update_layout(title_text=None)
-    target.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
