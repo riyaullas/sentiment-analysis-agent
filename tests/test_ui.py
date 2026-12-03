@@ -87,3 +87,17 @@ def test_labels_are_human_readable():
     assert out.iloc[0]["Sentiment"] == "Highly unsatisfied"
     assert out.iloc[0]["Signals"] == "Strong negativity, Repeated contact"
     assert set(ui.SIGNAL_HELP) == set(ui.SIGNAL_NAMES.values())
+
+
+def test_theme_switch_script_targets_every_page_and_valid_values():
+    for choice in ("Light", "Dark", "System"):
+        js = ui._apply_theme_js(choice)
+        assert f'var v = "{choice}"' in js
+        assert "-v2'" in js and "localStorage.setItem" in js and "location.reload()" in js
+        for slug in [p for p in ui.PAGE_PATHS if p]:
+            assert f'"{slug}"' in js
+
+
+def test_page_paths_match_navigation_files():
+    views = {p.stem for p in (ROOT / "app" / "views").glob("*.py")}
+    assert {p for p in ui.PAGE_PATHS if p} == views - {"overview"}

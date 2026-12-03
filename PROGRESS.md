@@ -142,3 +142,9 @@
 - `app/ui.py` components: `page_header` (with section eyebrow), `card`, `chart_card`, `kpi_row` (tone accents), `insights`, `detail_list`, `quote`, `steps`, `prob_bar`, `empty_state`, and a theme switcher (wired up in milestone 2).
 - Learned: `st.html` strips `<style>`, so the stylesheet is shipped once via `st.markdown(..., unsafe_allow_html=True)` in `ui.inject_theme()`.
 - Tests: 47 passed. New `tests/test_ui.py` covers: tokens defined in both themes, no page-level CSS, theme key matches the bundled Streamlit frontend, contrast at least 4.5:1, Python and CSS colours consistent, HTML components escape input, readable labels.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 2: application shell
+- Sidebar: brand logo, grouped navigation (Monitor / Investigate / Research / More) with the active page highlighted and marked, a footer with the theme switcher and product facts (live-analysis model, stored-prediction model, data sources, version). The sidebar stays collapsible.
+- Theme switcher (Light / Dark / Auto): writes the same stored preference as Streamlit's own Settings menu, for every page path, then reloads. Verified in the browser: switching to Dark persists across a fresh load of another page while the device is in light mode.
+- Page headers show their navigation section as an eyebrow, set automatically by the shell.
+- Tests: 49 passed (theme-switch script covers every page path and value; page paths match the view files).

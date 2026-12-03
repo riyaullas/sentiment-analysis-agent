@@ -231,9 +231,13 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:40] or "x"
 
 
+CURRENT_SECTION: str | None = None  # set by the shell from the navigation group of the running page
+
+
 def page_header(title: str, subtitle: str, *, section: str | None = None, source: str | None = None,
                 badges: tuple[str, ...] = ()) -> None:
     """Eyebrow (navigation section), title, data-source chips and a one-line subtitle with the disclosure."""
+    section = section or CURRENT_SECTION
     with st.container(key="sa-header"):
         if section:
             st.html(f'<div class="sa-eyebrow"><span class="sa-dot"></span>{esc(section)}</div>')

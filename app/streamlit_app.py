@@ -53,16 +53,28 @@ PAGES = {
 ASSETS = ROOT / "app" / "assets"
 
 
+SECTION_OF = {page.title: section for section, pages in PAGES.items() for page in pages}
+
+
+def sidebar_footer() -> None:
+    """Theme switcher and product facts, pinned under the navigation."""
+    with st.sidebar.container(key="sa-sidebar-footer"):
+        ui.theme_switcher()
+        try:
+            live = "RoBERTa (pretrained)" if runtime().backend == "transformer" else "VADER lexicon baseline"
+        except FileNotFoundError:
+            live = "unavailable"
+        st.html(f'<div class="sa-side-meta"><b>Live analysis:</b> {ui.esc(live)}<br>'
+                f'<b>Stored predictions:</b> RoBERTa (pretrained)<br>'
+                f'<b>Data:</b> synthetic demo tickets · TWCS aggregates<br>'
+                f'ITSM sentiment analytics · v{ui.esc(__version__)}</div>')
+
+
 def main() -> None:
     st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "mark.svg"), size="medium")
     nav = st.navigation(PAGES)
-    with st.sidebar:
-        st.divider()
-        try:
-            backend = "RoBERTa (pretrained)" if runtime().backend == "transformer" else "VADER (lexicon baseline)"
-            st.caption(f"ITSM sentiment analytics · v{__version__}  \nLive analysis model: {backend}")
-        except FileNotFoundError:
-            st.caption(f"ITSM sentiment analytics · v{__version__}")
+    sidebar_footer()
+    ui.CURRENT_SECTION = SECTION_OF.get(nav.title)
     try:
         nav.run()
     except FileNotFoundError as exc:
