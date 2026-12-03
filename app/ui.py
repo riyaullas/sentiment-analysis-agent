@@ -9,7 +9,6 @@ import html
 import json
 import re
 from contextlib import contextmanager
-from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -88,9 +87,8 @@ def palette() -> dict:
     return _PALETTE[theme_type()]
 
 
-@lru_cache(maxsize=1)
 def _stylesheet() -> str:
-    return (ASSETS / "theme.css").read_text(encoding="utf-8")
+    return (ASSETS / "theme.css").read_text(encoding="utf-8")  # ~15 KB; read per run so edits apply live
 
 
 _THEME_SYNC_JS = """
@@ -268,11 +266,14 @@ def chart_card(key: str, title: str, description: str, fig, *, container=None) -
 
 
 def kpi_row(cards: list[dict], *, key: str = "main", tone: str | None = None) -> None:
-    """KPI cards that wrap on narrow screens. Each card: label, value, optional context, help, tone."""
-    with st.container(horizontal=True, gap="small", key=f"sa-kpi-{tone or 'plain'}-{_slug(key)}"):
-        for c in cards:
-            st.metric(c["label"], c["value"], delta=c.get("context"), delta_color="off", delta_arrow="off",
-                      help=c.get("help"), border=True, width=c.get("width", "stretch"))
+    """KPI cards that wrap on narrow screens. Each card: label, value, optional context, help and tone
+    ('positive' | 'neutral' | 'negative' | 'highly' | 'accent'), which colours the card's top edge."""
+    with st.container(horizontal=True, gap="small", key=f"sa-kpirow-{_slug(key)}"):
+        for i, c in enumerate(cards):
+            t = c.get("tone") or tone or "plain"
+            with st.container(key=f"sa-kpi-{t}-{_slug(key)}-{i}", width="stretch"):
+                st.metric(c["label"], c["value"], delta=c.get("context"), delta_color="off", delta_arrow="off",
+                          help=c.get("help"), border=True, width="stretch")
 
 
 def sentiment_badge(cat: str) -> str:
@@ -286,10 +287,15 @@ def signal_chips(reasons) -> str:
     return " ".join(f":gray-badge[{n}]" for n in names) if names else "—"
 
 
+def _bold(text: str) -> str:
+    """Escape text, then turn **x** into <b>x</b>."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(text))
+
+
 def insights(items: list[str]) -> None:
-    """A list of short findings. Items may contain <b>…</b>; everything else must already be escaped."""
+    """A list of short findings. Text is escaped; **x** marks a figure to emphasise."""
     if items:
-        st.html('<ul class="sa-insights">' + "".join(f'<li><span class="sa-ico">→</span><span>{i}</span></li>'
+        st.html('<ul class="sa-insights">' + "".join(f'<li><span class="sa-ico">→</span><span>{_bold(i)}</span></li>'
                                                      for i in items) + "</ul>")
 
 

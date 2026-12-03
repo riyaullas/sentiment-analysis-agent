@@ -131,6 +131,14 @@ html[data-sa-theme="dark"] {
 }
 [data-testid="stMetricValue"] { font-weight: 650; letter-spacing: -0.02em; color: var(--sa-text); }
 [data-testid="stMetricDelta"] { font-size: var(--sa-font-sm); }
+/* KPI rows: an even grid that wraps into balanced columns (never 3 + 1 with a stretched last card) */
+[class*="st-key-sa-kpirow"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sa-space-3) !important;
+}
+@media (max-width: 1100px) { [class*="st-key-sa-kpirow"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { [class*="st-key-sa-kpirow"] { grid-template-columns: 1fr; } }
 /* tone accents for KPI rows: key sa-kpi-<tone> */
 [class*="st-key-sa-kpi-positive"] [data-testid="stMetric"] { border-top: 3px solid var(--sa-positive) !important; }
 [class*="st-key-sa-kpi-neutral"] [data-testid="stMetric"] { border-top: 3px solid var(--sa-neutral) !important; }
