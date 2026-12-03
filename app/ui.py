@@ -198,14 +198,14 @@ def style(fig, *, x: str | None = None, y: str | None = None, legend: bool = Tru
     return fig
 
 
-def chart(fig, container=None) -> None:
+def chart(fig, container=None, *, key: str | None = None) -> None:
     """Render a chart. A title set on the figure is shown as text above it (cards pass their own title)."""
     target = container or st
     title = fig.layout.title.text
     if title:
         target.markdown(f"**{title}**")
         fig.update_layout(title_text=None)
-    target.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme="streamlit")
+    target.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme="streamlit", key=key)
 
 
 # ---------------------------------------------------------------- components
@@ -262,7 +262,7 @@ def card(key: str, title: str | None = None, description: str | None = None, *, 
 def chart_card(key: str, title: str, description: str, fig, *, container=None) -> None:
     """A chart inside a card, with a plain-language description (also the text alternative of the chart)."""
     with card(key, title, description, container=container):
-        chart(fig)
+        chart(fig, key=f"sa-chart-{_slug(key)}")
 
 
 def kpi_row(cards: list[dict], *, key: str = "main", tone: str | None = None) -> None:

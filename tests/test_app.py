@@ -93,3 +93,43 @@ def test_explorer_search_filters_and_clear_resets():
     next(b for b in at.button if b.label == "Clear filters").click().run()
     assert at.text_input(key="ex_q").value == ""
     assert any(m.value.startswith("**1,000** of 1,000 tickets") for m in at.markdown)
+
+
+def test_evaluation_page_shows_metrics_only_when_a_report_exists(tmp_path, monkeypatch):
+    """Renders the results layout from an ARTIFICIAL report in a temp folder (never shipped, never real data)."""
+    import json
+    import shutil
+
+    import pandas as pd
+    from streamlit.testing.v1 import AppTest
+
+    import sentiment_agent.runtime as runtime_mod
+    from sentiment_agent.evaluation.evaluate import evaluate_frame
+
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/evaluation.py").run()
+    assert not at.exception
+    assert not any("Accuracy" in m.label for m in at.metric)          # pending: no accuracy shown
+
+    ids = [f"t{i}" for i in range(8)]
+    gold = pd.DataFrame({"item_id": ids, "gold": ["positive", "neutral", "negative", "highly_unsatisfied"] * 2})
+    key = pd.DataFrame({"item_id": ids, "sample_type": ["random"] * 4 + ["enriched"] * 4,
+                        "category": ["positive", "neutral", "negative", "negative"] * 2,
+                        "model_label": ["positive", "neutral", "negative", "negative"] * 2})
+    report = {"generated_at": "TEST", "agreement": {"annotators": ["T1", "T2"], "gold_items": 8, "kappa_4cat": 0.5},
+              "results": evaluate_frame(gold, key)}
+    app_data = tmp_path / "app_data"
+    app_data.mkdir()
+    shutil.copy(ROOT / "app_data" / "demo.db", app_data / "demo.db")
+    shutil.copy(ROOT / "app_data" / "twcs_research_summary.json", app_data / "twcs_research_summary.json")
+    (app_data / "evaluation_latest.json").write_text(json.dumps(report, default=list))
+    monkeypatch.setattr(runtime_mod, "APP_DATA", app_data)
+    import streamlit as st
+    st.cache_resource.clear()
+
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/evaluation.py").run()
+    assert not at.exception, at.exception
+    labels = [m.label for m in at.metric]
+    assert "Accuracy · 4 categories" in labels and "Accuracy · 3 classes" in labels
+    assert "Agreement κ (4 categories)" in labels

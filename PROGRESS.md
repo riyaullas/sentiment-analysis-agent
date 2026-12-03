@@ -201,3 +201,19 @@
   - model name and rule version on every analysis. No invented scores or explanations.
 - `tests/test_app.py`: find the Analyse button by label; new tests for example loading plus explanations (4 messages) and for explorer search plus "Clear filters". `scripts/smoke_e2e.py` counts result cards via "Why this label".
 - Tests: 55 passed.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 6: research pages
+- **Real-data insights:**
+  - KPI row;
+  - a Method card: dataset, licence, sample design, n, model, rules, scoring time, interval method;
+  - a "Disclosures and limitations" card: predictions not labels; Oct–Dec 2017 conversation openers only; rule-layer over-trigger; brand differences are not service quality; sampling-error-only intervals; UTC hours; no tweet text;
+  - charts: distribution with 95% Wilson intervals, daily dissatisfied share (days with at least 30 messages), brands (minimum n slider, n on bars), signals fired, share by hour.
+  Every figure comes from `twcs_research_summary.json`; no raw text is exposed.
+- **Model evaluation workspace:**
+  - the pending status and progress steps come first;
+  - the annotation method is taken from `docs/annotation_guidelines.md`: 300 random + 200 enriched, blind and independent, 50-item pilot, Cohen's κ, gold set where annotators agree, 3-class result primary if κ is low;
+  - "What will be reported".
+  The results layout (agreement κ, accuracy with 95% CI, macro-F1, 3-class vs 4-category comparison, per-class table, confusion matrix) renders **only** when `evaluation_latest.json` exists. Nothing is invented.
+- **Bug found by the new test:** charts with identical content in two cards raised `StreamlitDuplicateElementId`. Every card chart now gets a unique key.
+- New test renders the results layout from an artificial report in a temporary folder (never shipped) and checks that the pending page shows no accuracy.
+- Tests: 56 passed.

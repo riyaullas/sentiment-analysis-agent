@@ -5,37 +5,82 @@ import streamlit as st
 import ui
 from common import runtime
 
-ui.page_header("Model evaluation", "Accuracy is measured only against human labels on real customer tweets.",
+ui.page_header("Model evaluation", "How well the model and rules agree with people, measured only on real tweets.",
                source="real", badges=(":gray-badge[:material/block: Synthetic tickets never used for accuracy]",))
 rt = runtime()
 ev = rt.json_artifact("evaluation_latest.json")
+
 if not ev:
     with ui.card("pending", "Evaluation pending: awaiting human labels",
-                 "No accuracy figures are shown until real tweets have been labelled by people."):
+                 "No accuracy figures are shown until real tweets have been labelled by people.", accent=True):
         ui.steps([("done", "Annotation batch prepared", "300 random + 200 enriched tweets, blinded"),
                   ("current", "Human annotation", "At least 2 annotators, following the annotation guidelines"),
                   ("todo", "Agreement check", "Cohen's κ between annotators"),
-                  ("todo", "Metrics published", "Accuracy, macro-F1 and confusion matrix")])
-    st.caption("What will be reported: accuracy and macro-F1 for the 4 categories and for the model's own 3 classes, "
-               "separately for the representative random subset and the enriched subset.")
-    st.stop()
-ag = ev.get("agreement", {})
-st.caption(f"Generated {ev['generated_at']}. Annotators: {', '.join(ag.get('annotators', []))}. "
-           f"Gold items: {ag.get('gold_items')}.")
-if ag.get("kappa_4cat") is not None:
-    ui.kpi_row([{"label": "Annotator agreement (κ)", "value": f"{ag['kappa_4cat']:.2f}",
-                 "context": "Cohen's κ, 4 categories", "width": 240}])
-for subset, res in ev["results"].items():
-    ui.section(f"Subset: {subset}", res.get("note"))
-    f4, f3 = res["four_category"], res["three_class_model_only"]
-    ui.kpi_row([
-        {"label": "Accuracy (4 categories)", "value": f"{f4['accuracy']:.1%}", "width": 220},
-        {"label": "Macro-F1 (4 categories)", "value": f"{f4['macro_f1']:.2f}", "width": 220},
-        {"label": "Accuracy (3-class model)", "value": f"{f3['accuracy']:.1%}", "width": 220},
-        {"label": "Items", "value": f"{f4['n']:,}"},
+                  ("todo", "Metrics published", "Accuracy, macro-F1, per-class F1 and confusion matrix")])
+
+# ---------------------------------------------------------------- method (always shown)
+a, b = st.columns([3, 2], gap="medium")
+with ui.card("method", "Annotation method", "From the project's annotation guidelines (v1).", container=a):
+    ui.insights([
+        "**500 real customer tweets** in batch twcs_batch_20261130: **300 random** (representative) and "
+        "**200 enriched** (oversampled rare and ambiguous cases, not representative).",
+        "Each annotator labels **independently and blind**: the model's prediction is hidden.",
+        "Labels: positive, neutral, negative, highly unsatisfied, or unclear (excluded). Highly unsatisfied means "
+        "\"a support lead would want this escalated today because of the customer's emotional state\".",
+        "A **pilot of 50 items** is compared and discussed first; then the rest is labelled independently.",
+        "**Agreement** is measured with Cohen's κ. The gold set is the items where annotators agree.",
+        "If agreement on highly unsatisfied vs negative is low, the **3-class result is primary** and the 4th "
+        "category is reported as exploratory.",
     ])
-    cm = pd.DataFrame(f4["confusion"], index=[f"Human: {ui.pretty(l)}" for l in f4["labels"]],
-                      columns=[f"Model: {ui.pretty(l)}" for l in f4["labels"]])
-    ui.chart(ui.style(px.imshow(cm, text_auto=True, color_continuous_scale=ui.palette()["sequential"],
-                                title="Confusion matrix (4 categories)"),
-                      legend=False))
+with ui.card("plan", "What will be reported", "Separately for the random and the enriched subsets.", container=b):
+    ui.insights([
+        "**Accuracy** with a 95% interval, and **macro-F1**, for the 4 categories (model + rules).",
+        "The same for the **model's own 3 classes**, which isolates the effect of the rule layer.",
+        "**Per-class** precision, recall and F1, and a **confusion matrix**.",
+        "Only the random subset estimates real-world performance; the enriched subset is for error analysis.",
+    ])
+
+
+if not ev:
+    st.stop()
+
+# ---------------------------------------------------------------- results (only when real labels exist)
+ag = ev.get("agreement", {})
+st.caption(f"Generated {ev.get('generated_at', '?')}. Annotators: {', '.join(ag.get('annotators', [])) or '?'}. "
+           f"Gold items: {ag.get('gold_items', '?')}.")
+agreement = [{"label": "Gold items", "value": f"{ag.get('gold_items', 0):,}", "context": "annotators agree",
+              "tone": "accent"}]
+for key, label in (("kappa_4cat", "Agreement κ (4 categories)"), ("kappa_3class", "Agreement κ (3 classes)")):
+    if ag.get(key) is not None:
+        agreement.append({"label": label, "value": f"{ag[key]:.2f}", "context": "Cohen's κ", "tone": "accent"})
+ui.kpi_row(agreement, key="agreement")
+
+for subset, res in ev.get("results", {}).items():
+    f4, f3 = res["four_category"], res["three_class_model_only"]
+    ui.section(f"Subset: {subset}", res.get("note"))
+    lo, hi = f4.get("accuracy_ci95", (None, None))
+    ui.kpi_row([
+        {"label": "Accuracy · 4 categories", "value": f"{f4['accuracy']:.1%}",
+         "context": f"95% CI {lo:.1%} – {hi:.1%}" if lo is not None else "model + rules", "tone": "accent"},
+        {"label": "Macro-F1 · 4 categories", "value": f"{f4['macro_f1']:.2f}", "context": "model + rules",
+         "tone": "accent"},
+        {"label": "Accuracy · 3 classes", "value": f"{f3['accuracy']:.1%}", "context": "model only", "tone": "neutral"},
+        {"label": "Items", "value": f"{f4['n']:,}", "context": "gold labels", "tone": "neutral"},
+    ], key=f"res-{subset}")
+    c1, c2 = st.columns(2, gap="medium")
+    pc = pd.DataFrame(f4["per_class"]).T.reset_index().rename(columns={"index": "label"})
+    pc["Label"] = pc["label"].map(ui.pretty)
+    with ui.card(f"perclass-{subset}", "Per-class results (4 categories)", "Precision, recall and F1 per label.",
+                 container=c1):
+        st.dataframe(pc[["Label", "precision", "recall", "f1", "support"]], hide_index=True, width="stretch",
+                     column_config={"precision": st.column_config.NumberColumn("Precision", format="%.2f"),
+                                    "recall": st.column_config.NumberColumn("Recall", format="%.2f"),
+                                    "f1": st.column_config.NumberColumn("F1", format="%.2f"),
+                                    "support": st.column_config.NumberColumn("Items")})
+    cm = pd.DataFrame(f4["confusion"], index=[ui.pretty(l) for l in f4["labels"]],
+                      columns=[ui.pretty(l) for l in f4["labels"]])
+    fig = px.imshow(cm, text_auto=True, color_continuous_scale=ui.palette()["sequential"],
+                    labels={"x": "Model + rules", "y": "Human gold label", "color": "Items"})
+    ui.chart_card(f"cm-{subset}", "Confusion matrix", "Rows are human labels, columns are predictions. The diagonal "
+                  "is agreement.", ui.style(fig, x="Model + rules", y="Human gold label", legend=False, height=340),
+                  container=c2)
