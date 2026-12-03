@@ -329,6 +329,39 @@ def prob_bar(p_negative: float, p_neutral: float, p_positive: float) -> None:
             f'positive {p_positive:.2f}">{bar}</div><div class="sa-prob-legend">{legend}</div>')
 
 
+def _fmt_time(v) -> str:
+    t = pd.to_datetime(v, errors="coerce")
+    return "—" if pd.isna(t) else f"{t:%d %b %Y, %H:%M}"
+
+
+def ticket_detail(t: pd.Series, *, key: str = "ticket") -> None:
+    """Full, readable view of one ticket: summary, pills, description, customer comment, facts and signals."""
+    with card(f"detail-{key}", accent=True):
+        st.markdown(f"#### {t['number']} · {t['short_description']}")
+        st.markdown(" ".join([sentiment_badge(t["sentiment"]), f":gray-badge[{t['priority']}]", f":gray-badge[{t['state']}]",
+                              ":red-badge[SLA breached]" if t["sla_breached"] else ":green-badge[SLA met]",
+                              f":gray-badge[Reopened ×{int(t['reopen_count'])}]" if t["reopen_count"] else ""]))
+        left, right = st.columns([3, 2], gap="large")
+        with left:
+            st.caption("Description")
+            st.html(f'<p class="sa-body">{esc(t["description"])}</p>')
+            st.caption("Customer comment")
+            if isinstance(t.get("customer_comment"), str):
+                quote(t["customer_comment"], meta=f"Received {_fmt_time(t.get('customer_comment_at'))}")
+            else:
+                st.markdown("_No customer comment; sentiment comes from the ticket description._")
+        with right:
+            detail_list([
+                ("Opened", _fmt_time(t["opened_at"])),
+                ("Category", f"{t['category']} · {t.get('subcategory', '') or ''}".strip(" ·")),
+                ("Team", t["assignment_group"]), ("Agent", t["assigned_to"]),
+                ("Model label", f"{pretty(t['model_label'])} (confidence {t['confidence']:.2f})"),
+                ("Scored text", str(t["sentiment_field"]).replace("_", " ")),
+            ])
+            st.caption("Dissatisfaction signals")
+            st.markdown(signal_chips(t["reasons"]))
+
+
 def empty_state(key: str, title: str, body: str, *, icon: str = ":material/hourglass_top:") -> None:
     with card(f"empty-{key}"):
         st.markdown(f"#### {icon} {title}")

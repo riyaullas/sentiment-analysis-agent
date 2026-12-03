@@ -156,7 +156,7 @@ html[data-sa-theme="dark"] {
 .sa-insights b { color: var(--sa-text); font-weight: 650; }
 
 /* ------------------------------------------------------------------ definition list (ticket detail, about) */
-.sa-dl { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px var(--sa-space-4); margin: 0; }
+.sa-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--sa-space-4); margin: 0; padding: 0; }
 .sa-dl dt { font-size: var(--sa-font-xs); font-weight: 650; letter-spacing: var(--sa-tracking-caps);
             text-transform: uppercase; color: var(--sa-text-3); padding-top: 2px; }
 .sa-dl dd { margin: 0; color: var(--sa-text); font-size: var(--sa-font-md); }
@@ -167,6 +167,8 @@ html[data-sa-theme="dark"] {
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .sa-meta { font-size: var(--sa-font-sm); color: var(--sa-text-3); }
+.sa-body { color: var(--sa-text); line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+.sa-hint { font-size: var(--sa-font-sm); color: var(--sa-text-3); display: flex; align-items: center; gap: 6px; }
 
 /* ------------------------------------------------------------------ progress steps */
 .sa-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sa-space-3); }

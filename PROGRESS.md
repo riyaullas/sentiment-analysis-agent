@@ -161,3 +161,27 @@
 - Chart cards with plain-language descriptions: weekly tickets by sentiment (the three tallest weeks were verified to be the injected VPN, Outlook and SAP waves), sentiment distribution, 100% sentiment mix by category, dissatisfaction by assignment group (with n), SLA and reopens.
 - The analytics code and data are unchanged; the new module only summarises existing results.
 - Tests: 53 passed. New `tests/test_insights.py` covers the group table against raw counts, the monthly trend total, no causal wording, and small groups never reported.
+
+## 2026-12-03 — Enterprise UI redesign, milestone 4: monitoring pages
+- Shared `ui.ticket_detail`: ticket number and summary; sentiment, priority, state, SLA and reopen pills; description; full customer comment in a readable quote; facts list; signal chips. All text is escaped.
+- **Dissatisfaction tracker:**
+  - filter card for sentiment, team, priority, sort order and open-only;
+  - KPI row;
+  - a compact table with columns sized in pixels so every key column shows in full, a pinned ticket column, a signals bar, and single-row selection that opens the ticket detail (the first ticket shows by default);
+  - CSV download;
+  - classification and priority method, with each signal explained.
+- **Recurring issues:**
+  - groups described as "leads for investigation, not verified root causes";
+  - transparent flags: High volume (top quarter), High dissatisfaction (at least 10 points above all tickets), Sharp peak (at least 40% in one week);
+  - "Worth a look" lead cards using each group's most common summary as its typical ticket. The first ticket could be unrepresentative: the VPN group's showed a database ticket;
+  - an all-groups table;
+  - group inspection with weekly volume, category breakdown and a tickets table;
+  - the number of groups moved under "advanced".
+- **Trends & anomalies:**
+  - date range and Weekly/Monthly view (monthly is aggregation only);
+  - anomalies always detected on the full period, so the baseline doesn't move with the filter;
+  - dissatisfied-share line with ringed anomalies and the period average;
+  - volume and 100% mix charts;
+  - an "Unusual weeks" card per anomaly, saying what stood out (dissatisfied count and share, dominant subcategory vs usual, volume vs median week);
+  - heatmap.
+- Analytics unchanged. Tests: 53 passed.
