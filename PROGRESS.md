@@ -113,3 +113,24 @@
   - Dark mode applied.
 - Tests: 39 passed. Nothing about the data or the analysis changed.
 - Next (phase 3): page-level layouts, e.g. selecting a table row to open a ticket instead of the dropdown, example lines on Analyse text, and chart text alternatives.
+
+## 2026-12-03 — Demo data rebuilt with the new comments
+- Backups of the old `app_data/demo.db`, the TWCS summary, `data/db` and the CSV are in `archive/backup-2026-12-03-before-comment-rebuild/` (git-ignored). The old `demo.db` is also in Git history.
+- Installed CPU-only torch 2.15.0 in `.venv`. RoBERTa (`cardiffnlp/twitter-roberta-base-sentiment-latest`) is cached on D:. 18/18 canary polarity.
+- Reproducibility check before rescoring: the local model gave exactly the stored predictions for all 465 ticket texts (same category and label; p_negative difference under 1e-5).
+- Rebuild steps:
+  1. `generate-tickets`
+  2. `ingest-tickets`
+  3. delete only the ticket `customer_comment` predictions (1,774)
+  4. `score --target tickets`: 887 comments, RoBERTa, rules v1.1
+  5. `export-public`
+
+  Description and TWCS predictions were kept.
+- Checks:
+  - new `demo.db` comments: 877 of 887 different (was 204), at most 3 per comment (was 41);
+  - all other ticket fields unchanged;
+  - no TWCS rows or annotations in `demo.db`;
+  - the TWCS summary changed only its `generated_at`;
+  - 39 tests passed.
+- Predicted ticket sentiment (model predictions, not ground truth): positive 212 → 233, neutral 203 → 221, negative 313 → 269, highly unsatisfied 272 → 277. Dissatisfied share 58.5% → 54.6%.
+- 80 of the 248 negative-tone comments are predicted highly unsatisfied, through wording such as waiting times and "still". This is the known recurrence over-trigger; the human-labelled evaluation decides it, not hand-tuning.
