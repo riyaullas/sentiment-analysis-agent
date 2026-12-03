@@ -23,7 +23,7 @@ PAGES = {  # page -> minimum element expectations (css selector -> min count)
     "Trends & anomalies": {"[data-testid='stPlotlyChart']": 1},
     "Ticket explorer": {"[data-testid='stDataFrame'],[data-testid='stSelectbox']": 1},
     "Analyse text": {"textarea": 1},
-    "Research (real data)": {"[data-testid='stPlotlyChart'],[data-testid='stMetric']": 1},
+    "Real-data insights": {"[data-testid='stPlotlyChart'],[data-testid='stMetric']": 1},
     "Model evaluation": {},
     "About": {},
 }
@@ -64,7 +64,7 @@ def run(url: str, out: Path) -> dict:
         for name, expect in PAGES.items():
             r: dict = {}
             t1 = time.time()
-            page.locator("[data-testid='stSidebar'] label").filter(has_text=name).first.click()
+            page.locator("[data-testid='stSidebarNav'] a").filter(has_text=name).first.click()
             wait_idle(page)
             if name == "Analyse text":
                 page.locator("textarea").first.fill(ANALYSE_INPUT)
@@ -74,7 +74,7 @@ def run(url: str, out: Path) -> dict:
                 wait_idle(page, 120)
                 body = page.locator("[data-testid='stMain']").inner_text()
                 r["analyse"] = {
-                    "results_shown": body.count("p(negative)"),
+                    "results_shown": body.count("Negative probability"),
                     "has_highly_unsatisfied": "Highly unsatisfied" in body,
                     "has_positive": "Positive" in body,
                     "markdown_not_rendered": "![x](http://example.com/t.png) **not bold**" in body,

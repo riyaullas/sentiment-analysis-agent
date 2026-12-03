@@ -6,8 +6,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "app" / "streamlit_app.py")
-PAGES = ["Overview", "Dissatisfaction tracker", "Recurring issues", "Trends & anomalies", "Ticket explorer",
-         "Analyse text", "Research (real data)", "Model evaluation", "About"]
+# page file (relative to the app script) -> a word its title must contain
+PAGES = {"views/overview.py": "overview", "views/tracker.py": "dissatisfaction", "views/recurring.py": "recurring",
+         "views/trends.py": "trends", "views/explorer.py": "explorer", "views/analyse.py": "analyse",
+         "views/research.py": "research", "views/evaluation.py": "evaluation", "views/about.py": "about"}
 
 pytestmark = pytest.mark.skipif(not (ROOT / "app_data" / "demo.db").exists(),
                                 reason="app_data/demo.db not built (run export-public)")
@@ -27,16 +29,17 @@ def public_env(monkeypatch, tmp_path):
 def test_page_renders_without_exceptions(page):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(APP, default_timeout=120).run()
-    at.sidebar.radio[0].set_value(page).run()
+    assert not at.exception, f"home: {at.exception}"
+    at.switch_page(page).run()
     assert not at.exception, f"{page}: {at.exception}"
-    assert any(page.split(" ")[0].lower() in t.value.lower() for t in at.title) or page == "Research (real data)"
+    assert any(PAGES[page] in t.value.lower() for t in at.title), [t.value for t in at.title]
 
 
 def test_seed_db_created_and_analyse_works(tmp_path):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert Path(os.environ["SA_DB_PATH"]).exists()
-    at.sidebar.radio[0].set_value("Analyse text").run()
+    at.switch_page("views/analyse.py").run()
     at.text_area[0].input("Still broken after 3 calls. Unacceptable, escalate to your manager!!!\nThanks, great help")
     at.button[0].click().run()
     assert not at.exception
@@ -51,7 +54,7 @@ def test_seed_db_created_and_analyse_works(tmp_path):
 def test_analyse_does_not_render_visitor_markdown():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(APP, default_timeout=120).run()
-    at.sidebar.radio[0].set_value("Analyse text").run()
+    at.switch_page("views/analyse.py").run()
     payload = "![x](http://example.com/t.png) **bold** <b>html</b>"
     at.text_area[0].input(payload)
     at.button[0].click().run()

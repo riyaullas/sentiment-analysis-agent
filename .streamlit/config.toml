@@ -12,5 +12,44 @@ gatherUsageStats = false
 toolbarMode = "viewer"     # hide developer options from public visitors
 showErrorDetails = "none"  # do not leak stack traces to visitors
 
+# Design system (phase 1). The brand accent is indigo and is never used for sentiment.
+# Sentiment colours live in app/ui.py; the *TextColor values below keep :green[...] etc. text in step with them.
+# Defining both [theme.light] and [theme.dark] lets the app follow the visitor's system setting.
+# No external fonts: the hosted site must not make third-party requests (checked by scripts/smoke_e2e.py).
 [theme]
-primaryColor = "#c0392b"
+baseRadius = "0.6rem"
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#4F46E5"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F8FAFC"
+linkColor = "#4F46E5"
+greenTextColor = "#15803D"
+grayTextColor = "#64748B"
+orangeTextColor = "#B45309"
+redTextColor = "#BE123C"
+chartCategoricalColors = ["#4F46E5", "#0EA5E9", "#14B8A6", "#A855F7", "#64748B", "#F59E0B"]
+
+[theme.light.sidebar]
+backgroundColor = "#F8FAFC"
+
+[theme.dark]
+primaryColor = "#818CF8"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#E2E8F0"
+borderColor = "#1F2937"
+dataframeHeaderBackgroundColor = "#111827"
+linkColor = "#818CF8"
+greenTextColor = "#4ADE80"
+grayTextColor = "#94A3B8"
+orangeTextColor = "#FBBF24"
+redTextColor = "#FB7185"
+chartCategoricalColors = ["#818CF8", "#38BDF8", "#2DD4BF", "#C084FC", "#94A3B8", "#FBBF24"]
+
+[theme.dark.sidebar]
+backgroundColor = "#111827"

@@ -65,3 +65,12 @@
 - `app_data/demo.db` is now 1.5 MB (1.1 MB in the iteration-1 table, before later re-exports).
 - Local constraints: drive C: has about 0.5 GB free (blocks extracting TWCS and installing torch); Docker is not installed.
 - Next: mentor confirmation of TWCS aggregate use; then Render deployment and the live smoke test (needs the user's go-ahead).
+
+## 2026-12-03 — UI redesign, phase 1 (foundation)
+- UI/UX audit of all 9 pages done (findings reported in session; not stored in the repo).
+- Theme: separate light and dark themes in `.streamlit/config.toml` (app now follows the system setting); indigo brand accent, no longer the same red as "highly unsatisfied"; sentiment colours with at least 4.5:1 contrast in both themes. No external fonts or requests.
+- `app/ui.py`: palette, readable names for sentiments, signals and table columns, shared chart style (no toolbar, flat axis labels, legends that do not overlap titles).
+- Navigation: `st.navigation` with grouped pages (Monitor / Investigate / Research / More) and a URL per page. Pages moved to `app/views/`; shared data access to `app/common.py`. Analysis logic unchanged.
+- Fixed: Recurring issues "Dissatisfied" column format (0.58 was shown as "1%"); four charts in Plotly's default blue.
+- Tests: 27 passed (app tests now switch pages via `AppTest.switch_page`). `scripts/smoke_e2e.py` updated for the new menu but not run (Playwright not installed locally).
+- Open for later phases: KPI labels cut off at laptop width, repeated demo banner, dropdown-based ticket detail.
