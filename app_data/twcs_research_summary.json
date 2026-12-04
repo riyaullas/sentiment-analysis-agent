@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T09:55:57+00:00",
+  "generated_at": "2026-12-04T06:23:50+00:00",
   "dataset": "Customer Support on Twitter (TWCS), Kaggle v10, DOI 10.34740/kaggle/dsv/8841",
   "licence": "CC BY-NC-SA 4.0 - aggregate statistics only; no tweet text is published",
   "sample": {
@@ -460,21 +460,6 @@
   },
   "daily": [
     {
-      "day": "2017-10-01",
-      "n": 8,
-      "dissatisfied": 0.875
-    },
-    {
-      "day": "2017-10-02",
-      "n": 9,
-      "dissatisfied": 0.6666666666666666
-    },
-    {
-      "day": "2017-10-03",
-      "n": 19,
-      "dissatisfied": 0.5789473684210527
-    },
-    {
       "day": "2017-10-04",
       "n": 55,
       "dissatisfied": 0.5636363636363636
@@ -779,5 +764,11 @@
       "n": 89,
       "dissatisfied": 0.5280898876404494
     }
-  ]
+  ],
+  "suppression": {
+    "min_cell_n": 30,
+    "min_brand_n": 40,
+    "days_suppressed": 3,
+    "hours_suppressed": 0
+  }
 }

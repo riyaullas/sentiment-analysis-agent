@@ -259,3 +259,14 @@
 - Pilot composition: 32 random + 18 enriched, so the evaluated subsets are **268 random** (still a simple random sample) and **182 enriched**.
 - `docs/annotation_guidelines.md` has organiser and annotator steps: what to share and never share, short codes only, data-use rules for the masked tweets, pilot then independent main round, progress checks.
 - Tests: 67 passed (pack tests use artificial data).
+
+## 2026-12-04 — Phase 3, step 3: public export hardening
+- `export-public` publishes the evaluation only through `public_evaluation()`:
+  - only **complete** evaluations are published; partial or incomplete ones are not, and a stale published evaluation is removed;
+  - annotators are pseudonymised (A1, A2) and only aggregates are kept (coverage counts, κ, results for the random and enriched subsets);
+  - the batch name, local file names, run IDs and the disagreement table never leave the machine.
+- Research summary: time cells with fewer than 30 messages are suppressed (`MIN_CELL_N`), and a `suppression` record is published. Re-exported: 3 days (8, 9 and 19 tweets) dropped from `daily`; no hours suppressed; everything else unchanged. Brands keep the existing minimum of 40.
+- `app_data/` is checked against a file whitelist (`demo.db`, `twcs_research_summary.json`, `evaluation_latest.json`); any other file stops the export.
+- **Bug fix:** `export-public` never closed its SQLite connections (`with sqlite3.connect()` only commits), which blocked a second export in the same process on Windows. Now wrapped in `contextlib.closing`.
+- `demo.db` re-export was content-identical, so the committed bytes were kept.
+- Tests: 69 passed. New `tests/test_export_privacy.py` (artificial data) covers: no tweet text or IDs, no TWCS rows or annotations in `demo.db`, small cells suppressed, pseudonymised and whitelisted evaluation, partial evaluations withdrawn, unexpected files rejected.

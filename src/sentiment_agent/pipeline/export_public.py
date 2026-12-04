@@ -10,8 +10,8 @@ Raw TWCS, the research sample and annotation sheets never leave the local machin
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +24,8 @@ from ..logging_utils import get_logger
 
 log = get_logger(__name__)
 APP_DATA = "app_data"
+MIN_CELL_N = 30          # time cells (days, hours) with fewer messages are not published
+PUBLIC_FILES = {"demo.db", "twcs_research_summary.json", "evaluation_latest.json"}
 
 
 def _twcs_summary(db: Database, min_brand_n: int = 40) -> dict | None:
@@ -51,11 +53,13 @@ def _twcs_summary(db: Database, min_brand_n: int = 40) -> dict | None:
     by_brand["dissatisfied_share"] = (by_brand["negative"] + by_brand["highly_unsatisfied"]) / by_brand["total"]
     reasons = df["reasons"].fillna("").str.split(",").explode()
     reasons = reasons[reasons != ""].value_counts().to_dict()
-    hourly = df.groupby(df["created_at"].dt.hour)["category"].apply(
-        lambda s: float(s.isin(["negative", "highly_unsatisfied"]).mean())).to_dict()
-    daily = (df.assign(day=df["created_at"].dt.date.astype(str)).groupby("day")["category"]
-             .agg(n="size", dissatisfied=lambda s: float(s.isin(["negative", "highly_unsatisfied"]).mean()))
-             .reset_index().to_dict(orient="records"))
+    hours = df.groupby(df["created_at"].dt.hour)["category"].agg(
+        n="size", share=lambda s: float(s.isin(["negative", "highly_unsatisfied"]).mean()))
+    hourly = hours.loc[hours["n"] >= MIN_CELL_N, "share"].to_dict()
+    daily_all = (df.assign(day=df["created_at"].dt.date.astype(str)).groupby("day")["category"]
+                 .agg(n="size", dissatisfied=lambda s: float(s.isin(["negative", "highly_unsatisfied"]).mean()))
+                 .reset_index())
+    daily = daily_all[daily_all["n"] >= MIN_CELL_N].to_dict(orient="records")
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "dataset": "Customer Support on Twitter (TWCS), Kaggle v10, DOI 10.34740/kaggle/dsv/8841",
@@ -71,6 +75,46 @@ def _twcs_summary(db: Database, min_brand_n: int = 40) -> dict | None:
         "dissatisfaction_signal_counts": reasons,
         "dissatisfied_share_by_hour_utc": hourly,
         "daily": daily,
+        "suppression": {"min_cell_n": MIN_CELL_N, "min_brand_n": min_brand_n,
+                        "days_suppressed": int((daily_all["n"] < MIN_CELL_N).sum()),
+                        "hours_suppressed": int((hours["n"] < MIN_CELL_N).sum())},
+    }
+
+
+def _pseudonyms(ids) -> dict:
+    return {a: f"A{i}" for i, a in enumerate(sorted(set(ids)), start=1)}
+
+
+def public_evaluation(report: dict) -> dict | None:
+    """Whitelisted, pseudonymised copy of evaluation_latest.json for the public app (None = do not publish).
+
+    Only COMPLETE evaluations are published. Annotator IDs become A1/A2; local file names, item IDs and the
+    disagreement table never leave the machine. Everything kept is an aggregate (counts, rates, kappa).
+    """
+    if report.get("status") != "complete":
+        return None
+    names = _pseudonyms(list((report.get("agreement") or {}).get("annotators", []))
+                        + list((report.get("coverage") or {}).keys()))
+    ag = report.get("agreement") or {}
+    agreement = {k: ag[k] for k in ("kappa_4cat", "kappa_4cat_ci95", "kappa_3class", "kappa_3class_ci95",
+                                    "raw_agreement", "double_annotated", "disagreements", "adjudicated",
+                                    "gold_items", "unclear_excluded", "note") if k in ag}
+    agreement["annotators"] = [names[a] for a in ag.get("annotators", [])]
+    if "kappa_by_subset" in ag:
+        agreement["kappa_by_subset"] = ag["kappa_by_subset"]
+    result_keys = ("four_category", "three_class_model_only", "gold_distribution", "gold_basis", "note",
+                   "sensitivity_agreed_only")
+    results = {sub: {k: v for k, v in res.items() if k in result_keys}
+               for sub, res in (report.get("results") or {}).items() if sub in ("random", "enriched")}
+    pilot = {k: (report.get("pilot") or {}).get(k) for k in ("items", "kappa_4cat", "kappa_3class",
+                                                              "raw_agreement", "note")}
+    pred = report.get("predictions") or {}
+    return {
+        "generated_at": report.get("generated_at"), "status": "complete", "dataset": report.get("dataset"),
+        "predictions": {k: pred.get(k) for k in ("model_name", "rule_version")},
+        "coverage": {names[a]: {k: c[k] for k in ("labelled", "expected")}
+                     for a, c in (report.get("coverage") or {}).items()},
+        "pilot": pilot, "agreement": agreement, "results": results, "caveat": report.get("caveat"),
     }
 
 
@@ -85,7 +129,8 @@ def export_public(settings: Settings) -> dict:
     # copy schema + ticket data + ticket predictions only
     demo = Database(demo_path)
     demo.init_schema()
-    with sqlite3.connect(src.path) as s_conn, sqlite3.connect(demo_path) as d_conn:
+    # closing(): sqlite3's own context manager only commits; an unclosed handle blocks re-export on Windows
+    with closing(sqlite3.connect(src.path)) as s_conn, closing(sqlite3.connect(demo_path)) as d_conn:
         d_conn.execute("PRAGMA foreign_keys = OFF")
         tickets = pd.read_sql_query("SELECT * FROM tickets", s_conn)
         runs = pd.read_sql_query("SELECT * FROM model_runs WHERE target='ticket'", s_conn)
@@ -102,10 +147,16 @@ def export_public(settings: Settings) -> dict:
     if summary:
         (out / "twcs_research_summary.json").write_text(json.dumps(summary, indent=2, default=str), "utf-8")
     ev = settings.path("reports_dir") / "evaluation_latest.json"
-    if ev.exists():
-        shutil.copy(ev, out / "evaluation_latest.json")
+    published_eval = public_evaluation(json.loads(ev.read_text("utf-8"))) if ev.exists() else None
+    if published_eval:
+        (out / "evaluation_latest.json").write_text(json.dumps(published_eval, indent=2, default=str), "utf-8")
+    elif (out / "evaluation_latest.json").exists():
+        (out / "evaluation_latest.json").unlink()      # never leave a stale or partial evaluation published
+    unexpected = sorted(p.name for p in out.iterdir() if p.name not in PUBLIC_FILES)
+    if unexpected:
+        raise RuntimeError(f"app_data/ holds files outside the public whitelist: {unexpected}")
     result = {"demo_db": str(demo_path), "tickets": int(checks["tickets"].iat[0]),
               "predictions": int(checks["preds"].iat[0]), "twcs_summary": bool(summary),
-              "evaluation": ev.exists(), "size_kb": round(demo_path.stat().st_size / 1024, 1)}
+              "evaluation": bool(published_eval), "size_kb": round(demo_path.stat().st_size / 1024, 1)}
     log.info("Public artefacts exported: %s", result)
     return result
