@@ -345,3 +345,19 @@
 - Shared chart style: monospace, dotted technical grid, ink for neutral bars, orange only for attention.
 - Verified: all 9 pages in light, dark and 390 px mobile with 0 exceptions, 0 overflow, correct theme, 0 external requests, 0 console errors.
 - Tests: 83 passed. The design tests were updated to the Lab rules: sentiment marks at least 3:1, chart accent at least 4.5:1, badge text at least 4.5:1, no indigo or violet.
+
+## 2026-12-04 — Phase 4 rollout, milestone 2: Monitor pages
+- **Dissatisfaction tracker → "Dissatisfaction monitor":**
+  - an attention queue: the real open, highly-unsatisfied tickets (27), most signals first, each a keyboard-focusable button opening its case;
+  - a worklist (filters, readouts, table) beside it;
+  - a `[CASE]` file below.
+  A table selection takes over from a queue pick.
+- **Recurring issues → "Issue intelligence":**
+  - an issue map: x = share of a group's tickets in its busiest week, y = dissatisfied share, square size = tickets, flagged groups in orange. The dotted guide lines are exactly the flag thresholds (40% in one week; 10 points above all tickets), with CHRONIC and INCIDENT-LIKE corners;
+  - clicking a group opens it in Inspect;
+  - lead cards beside the map. Only flagged groups are labelled on the map; hover and the table name them all.
+- **Trends & anomalies → "Signal timeline":** an instrument strip (period, view, "Full period"). Dragging across the timeline zooms the whole page to those dates; the date picker remains the keyboard route. Anomalies are still detected on the full period.
+- **Bug found and fixed:** clicking the issue map raised `KeyError: 0`, because a selection built from a NumPy array arrives as an index-keyed mapping. A shared `ui.selected_customdata()` reads both forms (regression test added) and is used by Overview and Recurring.
+- KPI values no longer truncate in narrow columns (they wrap and scale to the card width); checked at 1440, 1024 and 390 px.
+- Verified in the browser: queue to case by keyboard; map click opens group #6; brushing zooms to 19 Jul – 6 Sep and "Full period" restores it; Monitor pages in light, dark and mobile with 0 exceptions, 0 overflow, 0 external requests and 0 console errors.
+- Tests: 84 passed. One earlier full run took 25 minutes with 2 failures; it didn't reproduce (those tests passed alone in 8 s and in two later full runs of 28 s and 40 s), so it was treated as transient machine load.

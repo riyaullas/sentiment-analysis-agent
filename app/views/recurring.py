@@ -1,5 +1,6 @@
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 import ui
@@ -7,7 +8,7 @@ from common import clusters, tickets
 
 ui.page_header("Recurring issues",
                "Groups of tickets with similar wording, which may point to the same underlying problem.",
-               source="synthetic")
+               source="synthetic", display="Issue|intelligence")
 df = tickets()
 with st.expander("How the groups are made, and what they are not", icon=":material/help:"):
     st.markdown("Tickets are grouped by the similarity of their summary and description (TF-IDF + k-means). "
@@ -55,17 +56,64 @@ ui.kpi_row([
      "help": f"Group #{int(worst['cluster'])}: {worst['top_terms']}"},
 ], key="recurring")
 
-# ---------------------------------------------------------------- groups worth a look
-ui.section("Worth a look", "Groups with the most flags, then the most tickets. Suggested by text similarity only.")
-top = s.sort_values(["n_flags", "tickets"], ascending=[False, False]).head(3)
-for col, (_, r) in zip(st.columns(3, gap="medium"), top.iterrows()):
-    with ui.card(f"lead-{int(r['cluster'])}", f"#{int(r['cluster'])} · {r['top_terms'].split(',')[0].strip()}",
-                 r["top_terms"], container=col):
-        st.markdown(" ".join(r["flags"]) or ":gray-badge[No flags]")
-        ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%}"),
-                        ("Main category", r["main_category"]),
-                        ("Peak week", f"{pd.to_datetime(r['peak_week']):%d %b %Y} ({int(r['peak_week_tickets'])})"),
-                        ("Typical ticket", r["typical"])], stacked=True)
+# ---------------------------------------------------------------- issue map + leads
+GROUP_KEY = "rec_group"
+PEAK_FLAG, DIS_FLAG = 0.40, overall + 0.10
+
+
+def _on_map() -> None:
+    cd = ui.selected_customdata(st.session_state.get("rec_map"))
+    if cd:
+        st.session_state[GROUP_KEY] = int(cd[0])
+
+
+m, leads = st.columns([3, 2], gap="medium")
+with m:
+    with st.container(key="lab-panel-2-issuemap"):
+        st.html('<div class="lab-label"><span><b>[MAP]</b>Issue map</span>'
+                '<span class="lab-meta">click a group to inspect it</span></div>')
+        pal = ui.palette()
+        flagged = s["n_flags"] > 0
+        fig = go.Figure()
+        for is_flag, name, colour in ((False, "No flag", pal["accent_2"]), (True, "Flagged", pal["signal"])):
+            part = s[flagged == is_flag]
+            fig.add_scatter(
+                x=part["peak_share"], y=part["dissatisfied_share"], mode="markers+text", name=name,
+                # label only flagged groups: the unflagged ones crowd together (hover and the table name them all)
+                text=part.apply(lambda r: f"#{int(r['cluster'])} {r['top_terms'].split(',')[0].strip()}"
+                                if is_flag else "", axis=1),
+                textposition="top center", textfont=dict(size=10),
+                marker=dict(size=(part["tickets"] ** 0.5) * 2.6, color=colour, opacity=0.85, symbol="square",
+                            line=dict(width=1, color=pal["accent"])),
+                customdata=part[["cluster", "tickets"]].astype(int).values.tolist(),
+                hovertext=part["top_terms"], hovertemplate="#%{customdata[0]} %{hovertext}<br>%{customdata[1]} tickets · "
+                              "%{x:.0%} in its busiest week · %{y:.0%} dissatisfied<extra></extra>")
+        fig.add_vline(x=PEAK_FLAG, line_dash="dot", line_color=pal["muted"])
+        fig.add_hline(y=DIS_FLAG, line_dash="dot", line_color=pal["muted"])
+        fig.add_annotation(x=1, y=1, xref="paper", yref="paper", text="INCIDENT-LIKE", showarrow=False,
+                           font=dict(size=10, color=pal["signal"]), xanchor="right", yanchor="top")
+        fig.add_annotation(x=0, y=1, xref="paper", yref="paper", text="CHRONIC", showarrow=False,
+                           font=dict(size=10, color=pal["muted"]), xanchor="left", yanchor="top")
+        ui.style(fig, x="Share of the group's tickets in its busiest week", y="Dissatisfied share", height=420)
+        fig.update_xaxes(tickformat=".0%", range=[0, max(0.7, float(s["peak_share"].max()) + 0.08)])
+        fig.update_yaxes(tickformat=".0%")
+        fig.update_layout(dragmode=False)
+        st.plotly_chart(fig, key="rec_map", on_select=_on_map, selection_mode="points", width="stretch",
+                        config=ui.CHART_CONFIG)
+        st.html(f'<p class="lab-note">Square size = tickets. Dotted lines are the flag thresholds: {PEAK_FLAG:.0%} '
+                f'of a group in one week, and a dissatisfied share 10 points above all tickets ({DIS_FLAG:.0%}). '
+                'Positions come from the TF-IDF groups; they suggest, not prove, a shared cause.</p>')
+with leads:
+    st.html('<div class="lab-label"><span><b>[LEADS]</b>Worth a look</span>'
+            '<span class="lab-meta">most flags, then most tickets</span></div>')
+    top = s.sort_values(["n_flags", "tickets"], ascending=[False, False]).head(3)
+    for _, r in top.iterrows():
+        with ui.card(f"lead-{int(r['cluster'])}", f"#{int(r['cluster'])} · {r['top_terms'].split(',')[0].strip()}",
+                     r["top_terms"]):
+            st.markdown(" ".join(r["flags"]) or ":gray-badge[No flags]")
+            ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%}"),
+                            ("Peak week", f"{pd.to_datetime(r['peak_week']):%d %b %Y} ({int(r['peak_week_tickets'])})"),
+                            ("Typical ticket", r["typical"])])
 
 # ---------------------------------------------------------------- all groups
 table = pd.DataFrame({
@@ -92,7 +140,10 @@ with ui.card("all", "All groups", "Sorted by size. The bar shows the share of ea
 
 # ---------------------------------------------------------------- inspect one group
 ui.section("Inspect a group")
-pick = st.selectbox("Group", s.sort_values("tickets", ascending=False)["cluster"].tolist(),
+options = s.sort_values("tickets", ascending=False)["cluster"].astype(int).tolist()
+if st.session_state.get(GROUP_KEY) not in options:
+    st.session_state[GROUP_KEY] = options[0]
+pick = st.selectbox("Group", options, key=GROUP_KEY,
                     format_func=lambda c: f"#{c} — {s.set_index('cluster').loc[c, 'top_terms']}")
 sub = df.assign(cluster=labels.values)
 sub = sub[sub["cluster"] == pick]

@@ -266,3 +266,25 @@ html[data-sa-theme="dark"] {
 .sa-steps li.current .sa-step-ico { border-color: var(--lab-signal) !important; color: var(--lab-signal-ink) !important; }
 .sa-prob { border-radius: 0 !important; height: 12px !important; }
 .sa-hint { font-family: var(--lab-mono); font-size: 0.72rem !important; letter-spacing: 0.04em; }
+
+/* ================================================================== PAGE LAYOUTS */
+/* ---------------- tracker: attention queue */
+[class*="st-key-lab-panel-attn-queue"] { border-left: 3px solid var(--lab-signal) !important; }
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stButton"] button {
+  justify-content: flex-start !important; width: 100%; border-radius: 0 !important; padding: 7px 8px !important;
+  border-bottom: 1px dashed var(--lab-grid) !important; min-height: 0 !important;
+}
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stButton"] button p {
+  font-family: var(--lab-mono) !important; font-size: 0.72rem !important; color: var(--lab-ink-2) !important; text-align: left;
+}
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stButton"] button:hover,
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stButton"] button:focus-visible { background: var(--lab-signal-soft) !important; }
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stButton"] button:hover p { color: var(--lab-ink) !important; }
+[class*="st-key-lab-panel-attn-queue"] [data-testid="stElementContainer"] { margin-bottom: -10px; }
+
+/* ---------------- KPI values never truncate: size follows the card width, and long values wrap */
+[data-testid="stMetric"] { container-type: inline-size; }
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
+[data-testid="stMetricValue"] { font-size: clamp(1.35rem, 14cqi, 1.9rem) !important; line-height: 1.1 !important; }

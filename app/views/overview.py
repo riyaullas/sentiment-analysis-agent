@@ -71,9 +71,9 @@ st.session_state.setdefault(FOCUS_KEY, "highly_unsatisfied")
 
 
 def _on_select() -> None:
-    pts = (st.session_state.get("lab_dist") or {}).get("selection", {}).get("points", [])
-    if pts and pts[0].get("customdata"):
-        st.session_state[FOCUS_KEY] = pts[0]["customdata"][0]
+    cd = ui.selected_customdata(st.session_state.get("lab_dist"))
+    if cd:
+        st.session_state[FOCUS_KEY] = cd[0]
 
 
 a, b = st.columns([3, 2], gap="medium")

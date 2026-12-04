@@ -208,6 +208,19 @@ def style(fig, *, x: str | None = None, y: str | None = None, legend: bool = Tru
     return fig
 
 
+def selected_customdata(state) -> list | None:
+    """customdata of the first selected point of a Plotly selection event (st.session_state[chart_key]).
+
+    The event may carry customdata as a list or as an index-keyed mapping, depending on how it was built."""
+    pts = ((state or {}).get("selection") or {}).get("points") or []
+    cd = pts[0].get("customdata") if pts else None
+    if isinstance(cd, dict):
+        cd = [cd[k] for k in sorted(cd, key=lambda k: int(k))]
+    if cd is not None and not isinstance(cd, (list, tuple)):
+        cd = [cd]
+    return list(cd) if cd else None
+
+
 def chart(fig, container=None, *, key: str | None = None) -> None:
     """Render a chart. A title set on the figure is shown as text above it (cards pass their own title)."""
     target = container or st
@@ -278,10 +291,17 @@ def card(key: str, title: str | None = None, description: str | None = None, *, 
         yield
 
 
-def chart_card(key: str, title: str, description: str, fig, *, container=None) -> None:
-    """A chart inside a card, with a plain-language description (also the text alternative of the chart)."""
+def chart_card(key: str, title: str, description: str, fig, *, container=None, on_select=None,
+               chart_key: str | None = None) -> None:
+    """A chart inside a card, with a plain-language description (also the text alternative of the chart).
+    on_select (a callback) makes the chart selectable; the selection is in st.session_state[chart_key]."""
     with card(key, title, description, container=container):
-        chart(fig, key=f"sa-chart-{_slug(key)}")
+        if on_select is None:
+            chart(fig, key=chart_key or f"sa-chart-{_slug(key)}")
+        else:
+            st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme="streamlit",
+                            key=chart_key or f"sa-chart-{_slug(key)}", on_select=on_select,
+                            selection_mode=("points", "box"))
 
 
 def kpi_row(cards: list[dict], *, key: str = "main", tone: str | None = None) -> None:

@@ -8,7 +8,7 @@ from sentiment_agent.analytics import insights as I
 from sentiment_agent.analytics import queries as Q
 
 ui.page_header("Trends & anomalies", "How sentiment changes over time, and which weeks were unusual.",
-               source="synthetic", badges=(ui.PREDICTION_BADGE,))
+               source="synthetic", badges=(ui.PREDICTION_BADGE,), display="Signal|timeline")
 df = tickets()
 pal = ui.palette()
 colors = ui.sentiment_colors()
@@ -18,10 +18,29 @@ weekly_all = Q.weekly_trend(df)
 an_all = Q.anomalies(weekly_all)
 
 lo, hi = df["opened_at"].min().date(), df["opened_at"].max().date()
-with ui.card("controls"):
-    c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
-    rng = c1.date_input("Period", value=(lo, hi), min_value=lo, max_value=hi, format="DD/MM/YYYY")
+PERIOD = "trend_period"
+st.session_state.setdefault(PERIOD, (lo, hi))
+
+
+def _on_brush() -> None:
+    """Drag a box across the timeline to zoom the whole page to that period."""
+    box = ((st.session_state.get("trend_share") or {}).get("selection", {}).get("box") or [None])[0]
+    if box and box.get("x"):
+        a, b = sorted(pd.to_datetime(box["x"][:2]).date)
+        st.session_state[PERIOD] = (max(lo, a), min(hi, b))
+
+
+def _reset() -> None:
+    st.session_state[PERIOD] = (lo, hi)
+
+
+with st.container(key="lab-panel-1-strip"):
+    c1, c2, c3 = st.columns([3, 2, 1], vertical_alignment="bottom")
+    rng = c1.date_input("Period", key=PERIOD, min_value=lo, max_value=hi, format="DD/MM/YYYY",
+                        help="Or drag a box across the timeline below.")
     grain = c2.segmented_control("View", ["Weekly", "Monthly"], default="Weekly", width="stretch")
+    c3.button("Full period", on_click=_reset, icon=":material/zoom_out_map:", width="stretch",
+              disabled=tuple(st.session_state[PERIOD]) == (lo, hi))
 start, end = (rng if isinstance(rng, tuple) and len(rng) == 2 else (lo, hi))
 grain = grain or "Weekly"
 view = df[(df["opened_at"].dt.date >= start) & (df["opened_at"].dt.date <= end)]
@@ -68,7 +87,10 @@ ui.chart_card("share", f"Dissatisfied share per {period_label.lower()}",
               + ("Ringed points are anomalous weeks: unusually many dissatisfied tickets by count, so busy weeks can be "
                  "flagged without the highest share." if grain == "Weekly" else
                  "Anomalies are detected per week; switch to Weekly to see them."),
-              ui.style(fig, y=None, height=320).update_yaxes(tickformat=".0%"))
+              ui.style(fig, y=None, height=360).update_yaxes(tickformat=".0%").update_layout(dragmode="select",
+                                                                                     selectdirection="h"),
+              on_select=_on_brush, chart_key="trend_share")
+st.html('<div class="sa-hint">Drag across the timeline to zoom the page to those dates. "Full period" resets.</div>')
 
 # ---------------------------------------------------------------- volume and mix
 a, b = st.columns(2, gap="medium")

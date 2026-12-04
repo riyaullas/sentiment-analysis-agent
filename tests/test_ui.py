@@ -158,3 +158,12 @@ def test_no_third_party_assets():
               *(ROOT / "app" / "views").glob("*.py"), ROOT / "app" / "ui.py"]:
         text = f.read_text(encoding="utf-8")
         assert not re.search(r"https?://(fonts\.|cdn|unpkg|googleapis|gstatic)", text), f.name
+
+
+def test_selected_customdata_handles_list_and_mapping_events():
+    assert ui.selected_customdata(None) is None
+    assert ui.selected_customdata({"selection": {"points": []}}) is None
+    assert ui.selected_customdata({"selection": {"points": [{"customdata": [6, 98]}]}}) == [6, 98]
+    # Streamlit can deliver customdata built from a NumPy array as an index-keyed mapping (caused a KeyError)
+    assert ui.selected_customdata({"selection": {"points": [{"customdata": {"1": 98, "0": 6}}]}}) == [6, 98]
+    assert ui.selected_customdata({"selection": {"points": [{"customdata": "negative"}]}}) == ["negative"]
