@@ -11,7 +11,7 @@ from lab.core3d import sentinel_core
 from sentiment_agent.analytics import insights as I
 from sentiment_agent.analytics import queries as Q
 
-lab.inject()
+
 P = lab.pal()
 df = tickets()
 k = Q.kpis(df)

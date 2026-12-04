@@ -181,3 +181,88 @@ html[data-sa-theme="dark"] {
   .lab-boot { display: none !important; }
   [class*="st-key-lab-panel"], .lab-boot-line, .lab-eyebrow .lab-live::before { animation: none !important; opacity: 1 !important; }
 }
+
+/* ================================================================== GLOBAL LAB LAYER (all pages) */
+
+/* ---------------- page header (ui.page_header) */
+.lab-title-page { font-size: clamp(2rem, 4.6vw, 3.7rem); margin: 10px 0 8px 0; }
+[class*="st-key-sa-header"] { border-bottom: 1px solid var(--lab-ink) !important; padding-bottom: 14px; margin-bottom: 18px; }
+.lab-disclosure { font-family: var(--lab-mono); font-size: 0.7rem; color: var(--lab-ink-3); margin-top: 8px; letter-spacing: 0.02em; }
+
+/* ---------------- cards become angular Lab panels */
+[class*="st-key-sa-card"] {
+  background: var(--lab-panel) !important; border: 1px solid var(--lab-grid) !important; border-radius: 0 !important;
+  box-shadow: var(--lab-shadow) !important;
+  clip-path: polygon(0 0, calc(100% - var(--lab-chamfer)) 0, 100% var(--lab-chamfer), 100% 100%, 0 100%);
+}
+[class*="st-key-sa-card"]:hover { border-color: var(--lab-ink-3) !important; }
+[class*="st-key-sa-card-accent"] { border-top: 1px solid var(--lab-grid) !important; border-left: 3px solid var(--lab-signal) !important; }
+.sa-card-title { font-family: var(--lab-mono) !important; font-size: 0.72rem !important; letter-spacing: 0.14em; text-transform: uppercase;
+                 color: var(--lab-ink) !important; font-weight: 600 !important; }
+.sa-card-desc { font-size: 0.8rem !important; color: var(--lab-ink-3) !important; border-bottom: 1px solid var(--lab-grid);
+                padding-bottom: 8px; margin-bottom: 4px !important; }
+
+/* ---------------- KPI cards (st.metric) become readouts */
+[data-testid="stMetric"] { background: var(--lab-panel) !important; border: 1px solid var(--lab-grid) !important;
+                           border-radius: 0 !important; box-shadow: none !important; }
+[data-testid="stMetricLabel"] p { font-family: var(--lab-mono) !important; letter-spacing: 0.14em !important; color: var(--lab-ink-3) !important; }
+[data-testid="stMetricValue"] { font-family: var(--lab-display) !important; font-weight: 800 !important; letter-spacing: -0.035em !important;
+                                color: var(--lab-ink) !important; }
+[data-testid="stMetricDelta"] { font-family: var(--lab-mono) !important; }
+[data-testid="stMetricDelta"] > div { border-radius: 0 !important; }
+[class*="st-key-sa-kpi-highly"] [data-testid="stMetric"] { background: var(--lab-signal-soft) !important; }
+[class*="st-key-sa-kpi-highly"] [data-testid="stMetricValue"] { color: var(--lab-signal-ink) !important; }
+[class*="st-key-sa-kpi-accent"] [data-testid="stMetric"] { border-top: 3px solid var(--lab-ink) !important; }
+
+/* ---------------- headings, captions, sections */
+[data-testid="stMain"] h3 { font-family: var(--lab-mono) !important; font-size: 0.78rem !important; letter-spacing: 0.16em;
+                            text-transform: uppercase; font-weight: 600 !important; color: var(--lab-ink) !important;
+                            border-top: 1px solid var(--lab-ink); padding-top: 12px !important; margin-top: 18px !important; }
+[data-testid="stMain"] h4 { font-family: var(--lab-display); letter-spacing: -0.02em; }
+.sa-eyebrow { display: none !important; }    /* replaced by .lab-eyebrow */
+
+/* ---------------- buttons, inputs, expanders, tables, alerts */
+[data-testid="stBaseButton-primary"] {
+  background: var(--lab-signal) !important; color: #141414 !important; border: 1px solid var(--lab-signal) !important;
+  border-radius: 0 !important; font-family: var(--lab-mono) !important; text-transform: uppercase; letter-spacing: 0.08em;
+  box-shadow: 4px 4px 0 var(--lab-ink) !important;
+}
+[data-testid="stBaseButton-primary"] p { color: #141414 !important; font-family: var(--lab-mono) !important; }
+[data-testid="stBaseButton-primary"]:hover { transform: translate(1px, 1px); box-shadow: 3px 3px 0 var(--lab-ink) !important; }
+[data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"] { border-radius: 0 !important; }
+[data-testid="stBaseButton-secondary"] p, [data-testid="stBaseButton-tertiary"] p { font-family: var(--lab-mono) !important; font-size: 0.78rem !important; }
+[data-testid="stExpander"] details { border-radius: 0 !important; border: 1px dashed var(--lab-grid) !important; background: transparent !important; }
+[data-testid="stExpander"] summary p { font-family: var(--lab-mono) !important; font-size: 0.76rem !important; letter-spacing: 0.04em; }
+[data-testid="stDataFrame"] { border-radius: 0 !important; border: 1px solid var(--lab-grid) !important; }
+[data-testid="stAlert"] { border-radius: 0 !important; border-left: 3px solid var(--lab-signal); }
+[data-baseweb="select"] > div, [data-baseweb="input"], [data-testid="stTextArea"] textarea { border-radius: 0 !important; }
+[data-testid="stTextArea"] textarea { font-family: var(--lab-mono) !important; font-size: 0.9rem !important; }
+[data-baseweb="tag"] { border-radius: 0 !important; }
+
+/* ---------------- theme switcher and every segmented control / pills: orange is the active accent */
+[data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"] {
+  background: var(--lab-signal) !important; color: #141414 !important; border-color: var(--lab-signal) !important;
+}
+[data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] p,
+[data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] span { color: #141414 !important; }
+[data-testid="stSidebar"] [data-testid="stButtonGroup"] button { min-height: 32px; }
+
+/* ---------------- sidebar */
+[data-testid="stSidebarNavLink"] span { font-size: 0.9rem; }
+[data-testid="stSidebarNavLink"]:hover { background: var(--lab-signal-soft) !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"] span, [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"] {
+  color: var(--lab-ink) !important; font-weight: 650;
+}
+[data-testid="stSidebarHeader"] img { max-width: 100%; height: auto; }
+
+/* ---------------- detail lists, quotes, insights, steps, probability bar in Lab dress */
+.sa-dl dt, .sa-steps .sa-step-desc { font-family: var(--lab-mono); }
+.sa-quote { border-radius: 0 !important; border-left: 3px solid var(--lab-signal) !important; background: var(--lab-canvas) !important;
+            font-family: var(--lab-mono); font-size: 0.86rem; }
+.sa-insights .sa-ico { color: var(--lab-signal-ink) !important; font-family: var(--lab-mono); }
+.sa-steps .sa-step-ico { border-radius: 0 !important; }
+.sa-steps li.done .sa-step-ico { background: var(--lab-ink) !important; border-color: var(--lab-ink) !important; color: var(--lab-canvas) !important; }
+.sa-steps li.current .sa-step-ico { border-color: var(--lab-signal) !important; color: var(--lab-signal-ink) !important; }
+.sa-prob { border-radius: 0 !important; height: 12px !important; }
+.sa-hint { font-family: var(--lab-mono); font-size: 0.72rem !important; letter-spacing: 0.04em; }

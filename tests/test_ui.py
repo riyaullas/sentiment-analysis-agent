@@ -54,11 +54,38 @@ def _contrast(a: str, b: str) -> float:
     return (max(x, y) + 0.05) / (min(x, y) + 0.05)
 
 
-@pytest.mark.parametrize("theme,surface", [("light", "#FFFFFF"), ("dark", "#111A2E")])
-def test_sentiment_and_accent_colours_meet_contrast(theme, surface):
+@pytest.mark.parametrize("theme,surfaces", [("light", ("#FBFAF7", "#F3F1EC")), ("dark", ("#1A1918", "#111110"))])
+def test_sentiment_marks_and_accent_meet_contrast(theme, surfaces):
+    """Lab palette: sentiment colours are chart MARKS (>= 3:1, WCAG 1.4.11); the chart accent is ink (>= 4.5:1)."""
     pal = ui._PALETTE[theme]
-    for name, colour in {**pal["sentiment"], "accent": pal["accent"]}.items():
-        assert _contrast(colour, surface) >= 4.5, (theme, name, colour)
+    for surface in surfaces:
+        for name, colour in pal["sentiment"].items():
+            assert _contrast(colour, surface) >= 3.0, (theme, name, colour)
+        assert _contrast(pal["accent"], surface) >= 4.5, (theme, "accent")
+
+
+def test_badge_text_colours_meet_contrast():
+    """Badge slots are remapped to the Lab palette in config.toml; their TEXT must reach 4.5:1 on the panel."""
+    import tomllib
+    cfg = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
+    for theme, panel in (("light", "#FBFAF7"), ("dark", "#1A1918")):
+        for slot in ("green", "gray", "blue", "red", "violet", "orange", "yellow"):
+            colour = cfg[theme][f"{slot}TextColor"]
+            assert _contrast(colour, panel) >= 4.5, (theme, slot, colour)
+
+
+def test_no_indigo_or_violet_left():
+    import colorsys
+    import tomllib
+    cfg = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
+    colours = [v for t in ("light", "dark") for k, v in cfg[t].items() if isinstance(v, str) and v.startswith("#")]
+    colours += re.findall(r"#[0-9A-Fa-f]{6}", CSS + (ROOT / "app" / "assets" / "lab.css").read_text(encoding="utf-8"))
+    for f in ("logo.svg", "mark.svg"):
+        colours += re.findall(r"#[0-9A-Fa-f]{6}", (ROOT / "app" / "assets" / f).read_text(encoding="utf-8"))
+    for c in colours:
+        r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        h, l_, sat = colorsys.rgb_to_hls(r, g, b)
+        assert not (sat > 0.25 and 0.5 <= h <= 0.97), c          # blue, indigo, violet, pink
 
 
 def test_sentiment_colours_are_consistent_between_python_and_css():

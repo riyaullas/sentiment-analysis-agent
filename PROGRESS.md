@@ -333,3 +333,15 @@
 - **Smoke test:** the Overview selector now accepts lab readouts (same minimum of 3), and same-origin `blob:` URLs are exempt from the external-request check. It passes fully against the branch.
 - Tests: 81 passed (new `tests/test_lab.py`: palette contrast, no blue/violet/pink, a dependency-free core under 20 KB with fallbacks, no external URLs, v2 API present, Overview renders real numbers).
 - **Waiting for approval** before rolling the design out to the other 8 pages.
+
+## 2026-12-04 — Phase 4 rollout, milestone 1: global Lab design system (branch `feature/intelligence-lab`)
+- Approved by the user: roll the Lab out to all pages. `main` and production stay unchanged; `b1fe63a` (on the branch) only touches the smoke script, DEPLOYMENT.md and PROGRESS.md.
+- **No indigo or violet left:**
+  - `config.toml`: primary = safety orange; every badge colour slot remapped (green = positive, gray = neutral, blue slot = charcoal, red/violet = signal orange, orange = signal ink); square radii;
+  - new logo (orange tile + full name on a charcoal plate, over 15:1 in both themes), mark and favicon;
+  - a test scans config, CSS and SVGs for blue, violet and pink hues.
+- `theme.css` tokens and `ui._PALETTE` now use the Lab palette. `lab.css` loads on every page with a global layer: Lab page header (indexed mono eyebrow, oversized title, the disclosure kept), angular panels for cards, readout-style KPIs, mono section rules, orange primary buttons with charcoal text (5.0:1; white would be 3.7:1), an orange theme switcher and active states, square inputs, tables and expanders.
+- **Bug fixed:** the theme-sync script read the app background, which the Lab stylesheet now paints from the theme attribute itself (a feedback loop that left dark mode reported as light on some pages). It now reads Streamlit's text colour.
+- Shared chart style: monospace, dotted technical grid, ink for neutral bars, orange only for attention.
+- Verified: all 9 pages in light, dark and 390 px mobile with 0 exceptions, 0 overflow, correct theme, 0 external requests, 0 console errors.
+- Tests: 83 passed. The design tests were updated to the Lab rules: sentiment marks at least 3:1, chart accent at least 4.5:1, badge text at least 4.5:1, no indigo or violet.

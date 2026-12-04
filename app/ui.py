@@ -21,20 +21,21 @@ LABEL_NAMES = {"positive": "Positive", "neutral": "Neutral", "negative": "Negati
                "highly_unsatisfied": "Highly unsatisfied"}
 SENTIMENT_LABEL_ORDER = [LABEL_NAMES[s] for s in SENTIMENT_ORDER]
 
-# Sentiment colours are reserved for sentiment (emerald, slate, orange, rose). Each has >= 4.5:1 contrast on the
-# card surface of its theme. They match --sa-positive/... in theme.css and the *TextColor values in config.toml.
+# Intelligence Lab palette (docs/design/intelligence_lab_proposal.md): orange means "needs attention", so it marks
+# highly unsatisfied; the other sentiments differ in lightness. Values mirror app/lab/__init__.py and the
+# --sa-* tokens in theme.css (tests/test_ui.py checks parity and contrast).
 _PALETTE = {
     "light": {
-        "sentiment": {"positive": "#15803D", "neutral": "#64748B", "negative": "#B45309",
-                      "highly_unsatisfied": "#BE123C"},
-        "accent": "#4F46E5", "accent_2": "#0EA5E9", "grid": "rgba(15,23,42,0.07)", "muted": "#94A3B8",
-        "sequential": ["#EEF2FF", "#C7D2FE", "#818CF8", "#4F46E5", "#312E81"],
+        "sentiment": {"positive": "#2F6F55", "neutral": "#85827B", "negative": "#3A3733",
+                      "highly_unsatisfied": "#F04A0C"},
+        "accent": "#141414", "accent_2": "#85827B", "signal": "#F04A0C", "grid": "rgba(20,20,20,0.10)",
+        "muted": "#6B6862", "sequential": ["#ECE9E2", "#C9C4BA", "#85827B", "#C2410C", "#F04A0C"],
     },
     "dark": {
-        "sentiment": {"positive": "#4ADE80", "neutral": "#94A3B8", "negative": "#FBBF24",
-                      "highly_unsatisfied": "#FB7185"},
-        "accent": "#818CF8", "accent_2": "#38BDF8", "grid": "rgba(226,232,240,0.08)", "muted": "#64748B",
-        "sequential": ["#1E1B4B", "#3730A3", "#4F46E5", "#818CF8", "#C7D2FE"],
+        "sentiment": {"positive": "#5FBF94", "neutral": "#8E8B84", "negative": "#E9E4D9",
+                      "highly_unsatisfied": "#FF6A2B"},
+        "accent": "#F1EEE6", "accent_2": "#8E8B84", "signal": "#FF6A2B", "grid": "rgba(241,238,230,0.09)",
+        "muted": "#A29E95", "sequential": ["#242220", "#3D3A36", "#8E8B84", "#E0581C", "#FF6A2B"],
     },
 }
 
@@ -98,7 +99,8 @@ _THEME_SYNC_JS = """
     return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; }
   function sync() {
     var app = document.querySelector('[data-testid="stApp"]'); if (!app) return;
-    var t = lum(getComputedStyle(app).backgroundColor) < 0.5 ? 'dark' : 'light';
+    // text colour, NOT background: the Lab stylesheet paints the background from this very attribute
+    var t = lum(getComputedStyle(app).color) > 0.5 ? 'dark' : 'light';
     if (document.documentElement.dataset.saTheme !== t) document.documentElement.dataset.saTheme = t;
   }
   sync(); window.__saThemeSync = setInterval(sync, 400);
@@ -109,7 +111,8 @@ _THEME_SYNC_JS = """
 def inject_theme() -> None:
     """Load the design system once per run: stylesheet + a tiny script that publishes the active theme."""
     # st.html's sanitiser drops <style>; st.markdown with raw HTML is the supported way to ship a stylesheet.
-    st.markdown(f"<style>{_stylesheet()}</style>", unsafe_allow_html=True)
+    lab_css = (ASSETS / "lab.css").read_text(encoding="utf-8")      # Intelligence Lab layer, on every page
+    st.markdown(f"<style>{_stylesheet()}\n{lab_css}</style>", unsafe_allow_html=True)
     st.html(f"<script>{_THEME_SYNC_JS}</script>", unsafe_allow_javascript=True)
 
 
@@ -181,20 +184,27 @@ def for_display(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- chart style
+MONO = 'ui-monospace, "Cascadia Mono", "SF Mono", "Segoe UI Mono", Consolas, monospace'
+
+
 def style(fig, *, x: str | None = None, y: str | None = None, legend: bool = True, height: int | None = None):
-    """Apply the shared chart style. Axis titles are given in plain words, or hidden when None."""
+    """Shared Lab chart style: transparent, monospaced, thin dotted technical grid. Axis titles in plain words."""
     pal = palette()
+    ink = "#141414" if theme_type() == "light" else "#F1EEE6"
+    panel = "#FBFAF7" if theme_type() == "light" else "#1A1918"
     fig.update_layout(
-        xaxis_title=x, yaxis_title=y, showlegend=legend, legend_title_text="",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=12)),
-        margin=dict(l=4, r=8, t=32 if legend else 8, b=4),
-        hoverlabel=dict(font_size=13), hovermode="closest",
-        bargap=0.28, font=dict(size=12),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        height=height or 340,
+        xaxis_title=x.upper() if x else None, yaxis_title=y.upper() if y else None, showlegend=legend,
+        legend_title_text="",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(family=MONO, size=10)),
+        margin=dict(l=4, r=10, t=32 if legend else 8, b=4),
+        hoverlabel=dict(bgcolor=panel, bordercolor=ink, font=dict(family=MONO, size=11, color=ink)),
+        hovermode="closest", bargap=0.3, font=dict(family=MONO, size=11, color=pal["muted"]),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=height or 320,
     )
-    fig.update_xaxes(automargin=True, tickangle=0, showgrid=False, zeroline=False, linecolor=pal["grid"])
-    fig.update_yaxes(automargin=True, gridcolor=pal["grid"], zeroline=False)
+    fig.update_xaxes(automargin=True, tickangle=0, showgrid=False, zeroline=False, linecolor=pal["grid"],
+                     ticks="outside", ticklen=4, tickcolor=pal["grid"], title_font=dict(family=MONO, size=10))
+    fig.update_yaxes(automargin=True, gridcolor=pal["grid"], griddash="dot", zeroline=False,
+                     title_font=dict(family=MONO, size=10))
     return fig
 
 
@@ -218,7 +228,8 @@ DATA_SOURCES = {
              "authors are published."),
 }
 PREDICTION_BADGE = ":orange-badge[:material/psychology: Model predictions, not human labels]"
-BADGE_COLORS = {"positive": "green", "neutral": "gray", "negative": "orange", "highly_unsatisfied": "red"}
+# Badge colour slots are remapped to the Lab palette in config.toml: blue = charcoal, red = signal orange.
+BADGE_COLORS = {"positive": "green", "neutral": "gray", "negative": "blue", "highly_unsatisfied": "red"}
 
 
 def esc(text) -> str:
@@ -232,19 +243,27 @@ def _slug(text: str) -> str:
 CURRENT_SECTION: str | None = None  # set by the shell from the navigation group of the running page
 
 
+PAGE_CODES = {"Overview": "01", "Dissatisfaction tracker": "02", "Recurring issues": "03", "Trends & anomalies": "04",
+              "Ticket explorer": "05", "Analyse text": "06", "Real-data insights": "07", "Model evaluation": "08",
+              "About": "09"}
+
+
 def page_header(title: str, subtitle: str, *, section: str | None = None, source: str | None = None,
-                badges: tuple[str, ...] = ()) -> None:
-    """Eyebrow (navigation section), title, data-source chips and a one-line subtitle with the disclosure."""
+                badges: tuple[str, ...] = (), display: str | None = None) -> None:
+    """Lab page header: indexed monospace eyebrow, oversized title, subtitle, data-source disclosure and badges.
+
+    `display` optionally overrides the big title text (HTML-escaped; a "|" becomes a line break)."""
     section = section or CURRENT_SECTION
+    code = PAGE_CODES.get(title, "--")
+    big = esc(display or title).replace("|", "<br>")
     with st.container(key="sa-header"):
-        if section:
-            st.html(f'<div class="sa-eyebrow"><span class="sa-dot"></span>{esc(section)}</div>')
-        st.title(title)
-        chips = ([DATA_SOURCES[source][0]] if source else []) + list(badges)
-        if chips:
-            st.markdown(" ".join(chips))
-        note = DATA_SOURCES[source][1] if source else ""
-        st.caption(f"{subtitle}  \n{note}" if note else subtitle)
+        st.html(f'<div class="lab-eyebrow"><span><b>[{code}]</b> INTELLIGENCE LAB</span>'
+                f'<span>/ {esc((section or "").upper())} / {esc(title.upper())}</span></div>'
+                f'<h1 class="lab-title lab-title-page">{big}<span> /</span></h1>'
+                f'<p class="lab-sub">{esc(subtitle)}</p>'
+                + (f'<div class="lab-disclosure">{esc(DATA_SOURCES[source][1])}</div>' if source else ""))
+        if source or badges:
+            st.markdown(" ".join(([DATA_SOURCES[source][0]] if source else []) + list(badges)))
 
 
 @contextmanager

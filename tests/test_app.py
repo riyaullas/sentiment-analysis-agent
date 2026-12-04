@@ -142,7 +142,8 @@ def test_analyse_page_states_which_model_runs():
     at = AppTest.from_file(APP, default_timeout=120).run()
     at.switch_page("views/analyse.py").run()
     assert not at.exception
-    captions = " ".join(c.value for c in at.caption)
+    import html as _html
+    captions = _html.unescape(" ".join([c.value for c in at.caption] + [str(h.proto.body) for h in at.get("html")]))
     if os.environ.get("SA_BACKEND") == "vader":
         assert "same model and rules" not in captions
         assert "dashboard's stored predictions come from RoBERTa" in captions

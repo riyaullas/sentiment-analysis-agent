@@ -12,47 +12,88 @@ gatherUsageStats = false
 toolbarMode = "viewer"     # hide developer options from public visitors
 showErrorDetails = "none"  # do not leak stack traces to visitors
 
-# Design system. The brand accent is indigo/violet and is never used for sentiment.
-# backgroundColor is the SURFACE colour (cards, tables); the page canvas around it is set in app/assets/theme.css.
-# Sentiment colours live in app/ui.py; the *TextColor values below keep :green[...] etc. text in step with them.
-# Defining both [theme.light] and [theme.dark] lets the app follow the visitor's system setting.
+# Design system: "Intelligence Lab" (docs/design/intelligence_lab_proposal.md). Warm off-white / charcoal and ONE
+# signal colour, safety orange, meaning "needs attention". No blue, violet or pink anywhere.
+# backgroundColor is the PANEL colour; the canvas, grid and panels are drawn by app/assets/theme.css + lab.css.
+# Badge colour SLOTS are remapped to the Lab palette (Streamlit's slot names are kept by the API):
+#   green = positive, gray = neutral, blue = charcoal (negative, real data), red/violet = signal orange,
+#   orange = signal ink (warnings). So no badge can render blue or violet.
 # No external fonts: the hosted site must not make third-party requests (checked by scripts/smoke_e2e.py).
 [theme]
-baseRadius = "0.6rem"
+baseRadius = "0.1rem"
+buttonRadius = "0"
 showSidebarBorder = true
-headingFontSizes = ["2rem", "1.4rem", "1.15rem"]   # h1-h3; the defaults (2.75rem h1) wrapped to 3 lines on phones
-metricValueFontSize = "1.75rem"
+headingFontSizes = ["2.2rem", "1.35rem", "1.1rem"]
+headingFontWeights = [800, 700, 650]
+metricValueFontSize = "1.9rem"
+codeFont = "monospace"
 
 [theme.light]
-primaryColor = "#4F46E5"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F5F9"
-textColor = "#0F172A"
-borderColor = "#E3E8EF"
-dataframeHeaderBackgroundColor = "#F8FAFC"
-linkColor = "#4F46E5"
-greenTextColor = "#15803D"
-grayTextColor = "#64748B"
-orangeTextColor = "#B45309"
-redTextColor = "#BE123C"
-chartCategoricalColors = ["#4F46E5", "#0EA5E9", "#14B8A6", "#A855F7", "#64748B", "#F59E0B"]
+primaryColor = "#F04A0C"
+backgroundColor = "#FBFAF7"
+secondaryBackgroundColor = "#ECE9E2"
+textColor = "#141414"
+borderColor = "#D6D2C9"
+dataframeBorderColor = "#D6D2C9"
+dataframeHeaderBackgroundColor = "#F3F1EC"
+linkColor = "#C2410C"
+greenColor = "#2F6F55"
+greenTextColor = "#2F6F55"
+greenBackgroundColor = "rgba(47, 111, 85, 0.10)"
+grayColor = "#85827B"
+grayTextColor = "#5E5B55"
+grayBackgroundColor = "rgba(20, 20, 20, 0.06)"
+blueColor = "#3A3733"
+blueTextColor = "#2A2825"
+blueBackgroundColor = "rgba(20, 20, 20, 0.10)"
+redColor = "#F04A0C"
+redTextColor = "#C2410C"
+redBackgroundColor = "rgba(240, 74, 12, 0.10)"
+violetColor = "#F04A0C"
+violetTextColor = "#C2410C"
+violetBackgroundColor = "rgba(240, 74, 12, 0.08)"
+orangeColor = "#C2410C"
+orangeTextColor = "#9A3412"
+orangeBackgroundColor = "rgba(194, 65, 12, 0.10)"
+yellowColor = "#85827B"
+yellowTextColor = "#5E5B55"
+yellowBackgroundColor = "rgba(20, 20, 20, 0.06)"
+chartCategoricalColors = ["#141414", "#F04A0C", "#2F6F55", "#85827B", "#3A3733", "#C2410C"]
 
 [theme.light.sidebar]
-backgroundColor = "#FFFFFF"
+backgroundColor = "#FBFAF7"
 
 [theme.dark]
-primaryColor = "#818CF8"
-backgroundColor = "#111A2E"
-secondaryBackgroundColor = "#1A2540"
-textColor = "#E2E8F0"
-borderColor = "#1E2A40"
-dataframeHeaderBackgroundColor = "#0E1628"
-linkColor = "#818CF8"
-greenTextColor = "#4ADE80"
-grayTextColor = "#94A3B8"
-orangeTextColor = "#FBBF24"
-redTextColor = "#FB7185"
-chartCategoricalColors = ["#818CF8", "#38BDF8", "#2DD4BF", "#C084FC", "#94A3B8", "#FBBF24"]
+primaryColor = "#FF6A2B"
+backgroundColor = "#1A1918"
+secondaryBackgroundColor = "#242220"
+textColor = "#F1EEE6"
+borderColor = "#2A2826"
+dataframeBorderColor = "#2A2826"
+dataframeHeaderBackgroundColor = "#141312"
+linkColor = "#FF6A2B"
+greenColor = "#5FBF94"
+greenTextColor = "#5FBF94"
+greenBackgroundColor = "rgba(95, 191, 148, 0.12)"
+grayColor = "#8E8B84"
+grayTextColor = "#B5B1A8"
+grayBackgroundColor = "rgba(241, 238, 230, 0.07)"
+blueColor = "#E9E4D9"
+blueTextColor = "#E9E4D9"
+blueBackgroundColor = "rgba(241, 238, 230, 0.12)"
+redColor = "#FF6A2B"
+redTextColor = "#FF7A3F"
+redBackgroundColor = "rgba(255, 106, 43, 0.14)"
+violetColor = "#FF6A2B"
+violetTextColor = "#FF7A3F"
+violetBackgroundColor = "rgba(255, 106, 43, 0.10)"
+orangeColor = "#FF8A50"
+orangeTextColor = "#FF9A66"
+orangeBackgroundColor = "rgba(255, 138, 80, 0.12)"
+yellowColor = "#8E8B84"
+yellowTextColor = "#B5B1A8"
+yellowBackgroundColor = "rgba(241, 238, 230, 0.07)"
+chartCategoricalColors = ["#F1EEE6", "#FF6A2B", "#5FBF94", "#8E8B84", "#C9C5BB", "#FF9A66"]
 
 [theme.dark.sidebar]
-backgroundColor = "#0D1426"
+backgroundColor = "#141312"

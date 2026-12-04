@@ -1,6 +1,7 @@
 /* Sentiment Analysis Agent: design system.
  *
- * The ONLY stylesheet of the app. Pages never add CSS of their own: they use the components in app/ui.py,
+ * Base stylesheet (tokens now follow the Intelligence Lab palette; app/assets/lab.css adds the Lab layer).
+ * Pages never add CSS of their own. Pages never add CSS of their own: they use the components in app/ui.py,
  * which tag their containers with keys (Streamlit renders a key as the class `st-key-<key>`).
  * Colours that Streamlit itself draws (widgets, tables, badges) come from .streamlit/config.toml; this file
  * adds what the theme config cannot express: surfaces, shadows, radii, spacing, typography and navigation.
@@ -9,32 +10,32 @@
 
 /* ------------------------------------------------------------------ tokens: light (default) */
 :root {
-  --sa-canvas: #F5F7FB;
-  --sa-surface: #FFFFFF;
-  --sa-surface-2: #F8FAFC;
-  --sa-surface-sunken: #EEF2F7;
-  --sa-border: #E3E8EF;
-  --sa-border-strong: #CBD5E1;
-  --sa-text: #0F172A;
-  --sa-text-2: #475569;
-  --sa-text-3: #56657C;
-  --sa-accent: #4F46E5;
-  --sa-accent-2: #6366F1;
-  --sa-accent-soft: rgba(79, 70, 229, 0.08);
-  --sa-accent-ring: rgba(79, 70, 229, 0.35);
-  --sa-positive: #15803D;
-  --sa-neutral: #64748B;
-  --sa-negative: #B45309;
-  --sa-highly: #BE123C;
+  --sa-canvas: #F3F1EC;
+  --sa-surface: #FBFAF7;
+  --sa-surface-2: #F6F4EF;
+  --sa-surface-sunken: #ECE9E2;
+  --sa-border: #D6D2C9;
+  --sa-border-strong: #B9B4AA;
+  --sa-text: #141414;
+  --sa-text-2: #4A4844;
+  --sa-text-3: #6B6862;
+  --sa-accent: #C2410C;          /* signal ink: orange used as TEXT (4.6:1) */
+  --sa-accent-2: #F04A0C;        /* signal: orange used as a MARK or fill */
+  --sa-accent-soft: rgba(240, 74, 12, 0.09);
+  --sa-accent-ring: rgba(240, 74, 12, 0.45);
+  --sa-positive: #2F6F55;
+  --sa-neutral: #85827B;
+  --sa-negative: #3A3733;
+  --sa-highly: #F04A0C;
 
-  --sa-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --sa-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --sa-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10);
+  --sa-shadow-sm: 4px 4px 0 rgba(20, 20, 20, 0.06);
+  --sa-shadow-md: 5px 5px 0 rgba(20, 20, 20, 0.09);
+  --sa-shadow-lg: 8px 8px 0 rgba(20, 20, 20, 0.12);
 
-  --sa-radius-sm: 8px;
-  --sa-radius-md: 12px;
-  --sa-radius-lg: 16px;
-  --sa-radius-pill: 999px;
+  --sa-radius-sm: 1px;
+  --sa-radius-md: 2px;
+  --sa-radius-lg: 2px;
+  --sa-radius-pill: 0;
 
   --sa-space-1: 4px;
   --sa-space-2: 8px;
@@ -52,27 +53,27 @@
 
 /* ------------------------------------------------------------------ tokens: dark */
 html[data-sa-theme="dark"] {
-  --sa-canvas: #0A0F1E;
-  --sa-surface: #111A2E;
-  --sa-surface-2: #0E1628;
-  --sa-surface-sunken: #0B1324;
-  --sa-border: #1E2A40;
-  --sa-border-strong: #2B3A55;
-  --sa-text: #E2E8F0;
-  --sa-text-2: #A7B4C8;
-  --sa-text-3: #8B9AB2;
-  --sa-accent: #818CF8;
-  --sa-accent-2: #A5B4FC;
-  --sa-accent-soft: rgba(129, 140, 248, 0.12);
-  --sa-accent-ring: rgba(129, 140, 248, 0.45);
-  --sa-positive: #4ADE80;
-  --sa-neutral: #94A3B8;
-  --sa-negative: #FBBF24;
-  --sa-highly: #FB7185;
+  --sa-canvas: #111110;
+  --sa-surface: #1A1918;
+  --sa-surface-2: #161514;
+  --sa-surface-sunken: #141312;
+  --sa-border: #2A2826;
+  --sa-border-strong: #3D3A36;
+  --sa-text: #F1EEE6;
+  --sa-text-2: #C9C5BB;
+  --sa-text-3: #A29E95;
+  --sa-accent: #FF6A2B;
+  --sa-accent-2: #FF6A2B;
+  --sa-accent-soft: rgba(255, 106, 43, 0.12);
+  --sa-accent-ring: rgba(255, 106, 43, 0.5);
+  --sa-positive: #5FBF94;
+  --sa-neutral: #8E8B84;
+  --sa-negative: #E9E4D9;
+  --sa-highly: #FF6A2B;
 
-  --sa-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sa-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sa-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --sa-shadow-sm: 4px 4px 0 rgba(0, 0, 0, 0.4);
+  --sa-shadow-md: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  --sa-shadow-lg: 8px 8px 0 rgba(0, 0, 0, 0.5);
 }
 
 /* ------------------------------------------------------------------ base layout */

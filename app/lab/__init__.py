@@ -41,8 +41,3 @@ def theme() -> str:
 
 def pal() -> dict:
     return PALETTE[theme()]
-
-
-def inject() -> None:
-    """Lab stylesheet for the page that calls it (prototype: Overview only)."""
-    st.markdown(f"<style>{(ASSETS / 'lab.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
