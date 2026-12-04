@@ -68,9 +68,15 @@ def test_persistent_db_seed_refresh_and_keep(tmp_path):
 
 def test_backend_choice_respects_memory_limit():
     from sentiment_agent.runtime import choose_backend
-    assert choose_backend("transformer", None, 1024) == ("transformer", None)
-    assert choose_backend("transformer", 2048, 1024) == ("transformer", None)
-    b, note = choose_backend("transformer", 512, 1024)
+    assert choose_backend("transformer", None, 1024, libs_available=True) == ("transformer", None)
+    assert choose_backend("transformer", 2048, 1024, libs_available=True) == ("transformer", None)
+    b, note = choose_backend("transformer", 512, 1024, libs_available=True)
     assert b == "vader" and "512 MB" in note
     assert choose_backend("vader", 512, 1024) == ("vader", None)
     assert choose_backend("bert", None, 1024)[0] == "vader"
+
+
+def test_backend_falls_back_when_transformer_libraries_are_missing():
+    from sentiment_agent.runtime import choose_backend
+    b, note = choose_backend("transformer", None, 1024, libs_available=False)
+    assert b == "vader" and "transformer libraries" in note

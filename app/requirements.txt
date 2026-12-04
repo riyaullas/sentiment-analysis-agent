@@ -1,0 +1,13 @@
+# Streamlit Community Cloud dependencies (free hosting, VADER live analysis).
+# Community Cloud looks for a dependency file next to the entrypoint (app/streamlit_app.py) before the repo root,
+# so this file is used there, while Docker and local installs use the root requirements.txt (+ CPU torch).
+# torch/transformers are deliberately absent: the app detects this and uses the VADER lexicon baseline for live
+# text analysis. All dashboards read the stored RoBERTa predictions in app_data/, so they are unaffected.
+# Python: select 3.12 in the app's Advanced settings (tested with a clean 3.12 install).
+streamlit==1.67.0
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+plotly==7.2.0
+pyyaml==6.0.3
+vaderSentiment==3.3.2

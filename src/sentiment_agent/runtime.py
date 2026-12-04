@@ -107,10 +107,22 @@ def container_memory_limit_mb() -> int | None:
     return None
 
 
-def choose_backend(requested: str, limit_mb: int | None, min_mb: int) -> tuple[str, str | None]:
+def transformer_libraries_installed() -> bool:
+    """True if torch and transformers can be imported (they are not installed on Streamlit Community Cloud)."""
+    from importlib.util import find_spec
+    return find_spec("torch") is not None and find_spec("transformers") is not None
+
+
+def choose_backend(requested: str, limit_mb: int | None, min_mb: int,
+                   libs_available: bool | None = None) -> tuple[str, str | None]:
     requested = (requested or "transformer").lower()
     if requested not in ("transformer", "vader"):
         return "vader", f"Unknown SA_BACKEND={requested!r}; using the VADER lexicon baseline."
+    if libs_available is None:
+        libs_available = transformer_libraries_installed()
+    if requested == "transformer" and not libs_available:
+        return "vader", ("This deployment does not include the transformer libraries (torch, transformers); "
+                         "using the VADER lexicon baseline.")
     if requested == "transformer" and limit_mb is not None and limit_mb < min_mb:
         return "vader", (f"Memory limit {limit_mb} MB is below the {min_mb} MB needed for the transformer model; "
                          "using the VADER lexicon baseline instead.")

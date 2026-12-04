@@ -1,7 +1,49 @@
-# Deployment Guide — GitHub → Render → custom domain (HTTPS)
+# Deployment Guide
 
-Target: a public site such as `https://sentimentanalysisagent.com` serving the Streamlit app.
-The domain name is a placeholder until it is purchased.
+**Recommended (₹0): Streamlit Community Cloud** — section A below. The app runs on a free `*.streamlit.app` address, with no domain, card or secrets needed.
+
+**Alternative: Docker on Render**, sections 1–7. Render's free tier is too small for the transformer, and a custom domain costs money, so this path is **optional** and only needed for RoBERTa live analysis or your own domain.
+
+## A. Streamlit Community Cloud (free)
+
+**Facts from the Streamlit docs (checked December 2026; they may change without notice):**
+- Resources are shared: 0.078–2 CPU cores, 690 MB–2.7 GB memory, up to 50 GB storage.
+- Apps sleep after 12 hours without traffic. Any visitor can wake one with one click.
+- Python 3.12 is the default; any version still receiving security updates can be chosen.
+- `streamlit run` is executed from the **repository root**. The entrypoint may sit in a subfolder.
+- Dependencies are read from a file next to the entrypoint first, then from the root. Installation uses uv, with pip as the fallback.
+- A public repository gives a public app. One private app is allowed at a time.
+
+**How this repository fits:**
+
+| Item | Setting |
+|---|---|
+| Main file | `app/streamlit_app.py` |
+| Python | **3.12**, under *Advanced settings* |
+| Dependencies | `app/requirements.txt`, used automatically because it sits next to the entrypoint. It has no torch/transformers |
+| Secrets / env vars | None needed |
+| Config | `.streamlit/config.toml` at the repo root (production settings: no file watcher, no error details for visitors) |
+| Data | `app_data/` only, read in place (public mode: no `data/` in the repository) |
+| Live analysis | VADER, detected automatically because torch/transformers are not installed; the app says so on Analyse text. Dashboards show the stored RoBERTa predictions |
+
+**Steps:**
+1. Push `main` to GitHub. This is already done; the repository is public.
+2. Sign in at <https://share.streamlit.io> with GitHub. Choose **Create app → Deploy a public app from GitHub**.
+3. Select the repository, branch `main`, and main file `app/streamlit_app.py`. Under *Advanced settings*, set Python to **3.12**. Leave secrets empty.
+4. Deploy. In the build log, check that **no `torch` or `transformers`** are installed, which confirms `app/requirements.txt` was used.
+5. Smoke test on the `*.streamlit.app` URL:
+   - all 9 pages open;
+   - Analyse text shows the *VADER lexicon baseline* badge and info note;
+   - Model evaluation shows "pending".
+
+**Verified locally (2026-12-04)**, by imitating Community Cloud: a clean Python 3.12.16 environment with only `app/requirements.txt` installed via uv, `streamlit run` from the repo root, no env vars except `SA_MODE=public`.
+- 73 tests passed.
+- All 9 pages opened with 0 errors.
+- VADER was selected automatically.
+- About 230 MB of memory after visiting every page.
+- **Not verified:** a real Community Cloud build (Linux, its own uv run). Check the build log on first deploy.
+
+**Updating:** push to `main`. Community Cloud redeploys automatically.
 
 ## 0. What gets deployed (and what never does)
 
@@ -66,7 +108,7 @@ Then confirm on GitHub that no `data/`, `*.csv`, `*.parquet` or `.env` files are
 - The app then seeds the disk DB on first start and refreshes it when a redeploy ships new data. It never overwrites a DB that was modified at runtime. All of this is verified in Docker.
 - Caveat: on Render the disk mount may be owned by root while the container runs as `appuser`. Check that the first start logs "Seeded …".
 
-## 4. Buy the domain
+## 4. Buy the domain (optional, costs money: not needed for Community Cloud)
 1. Check availability of `sentimentanalysisagent.com` at any registrar, e.g. Cloudflare Registrar, Namecheap or Porkbun.
 2. Buy it in **your own** account, and turn on auto-renew and registrar lock.
 

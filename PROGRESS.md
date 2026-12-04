@@ -278,3 +278,11 @@
   - Real tweets (computed at export from local text; only the rates and a 4×4 count matrix are published as `vader_agreement` in `twcs_research_summary.json`): 54.6% 3-class, 47.9% 4-category (n = 6,000).
 - The Analyse VADER note and the About limitations show these figures. Re-exported summary: only `generated_at` and `vader_agreement` changed; `demo.db` bytes kept.
 - Tests: 72 passed (agreement function, export field without text, Analyse wording under VADER). Browser: Analyse and About render with no errors.
+
+## 2026-12-04 — Phase 3, step 5: Streamlit Community Cloud readiness (₹0)
+- `app/requirements.txt` (new): Community Cloud reads a dependency file next to the entrypoint before the root one. It lists the app's packages without torch/transformers; the root `requirements.txt` (Docker/local) is unchanged.
+- **Bug fix:** `runtime.choose_backend` now checks that torch and transformers are importable. Without them, the runtime previously still reported "transformer", so Analyse text would have shown a RoBERTa badge while VADER actually ran. It now reports VADER with an explanatory note. No secrets or env vars are needed.
+- **Verified locally:** a clean Python 3.12.16 environment (uv, on D:) with only `app/requirements.txt`: 73 tests passed; the app run from the repo root with only `SA_MODE=public` opened all 9 pages with 0 errors; VADER was auto-selected (badge, note and sidebar agree); about 230 MB memory after visiting every page (the Community Cloud minimum is 690 MB). The temporary Python and venv are in the session scratchpad; a uv shortcut it created in `~/.local/bin` was removed.
+- `docs/DEPLOYMENT.md`: Community Cloud is now the recommended ₹0 path (doc facts, settings table, steps, smoke test, what was and wasn't verified). Render and buying a domain are marked optional. The GitHub repository is confirmed public.
+- **Not yet done:** an actual Community Cloud deploy (needs your sign-in at share.streamlit.io).
+- Tests: 73 passed (project venv and clean 3.12).
