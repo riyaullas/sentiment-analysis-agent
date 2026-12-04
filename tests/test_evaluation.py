@@ -39,16 +39,18 @@ def test_gold_and_subset_reporting(tmp_path):
     key = pd.DataFrame({"item_id": ["1", "2", "3", "4"], "sample_type": ["random", "random", "enriched_x", "random"],
                         "category": ["negative", "positive", "highly_unsatisfied", "neutral"],
                         "model_label": ["negative", "positive", "negative", "neutral"]})
-    a = tmp_path / "b_labels_ann1.csv"
-    c = tmp_path / "b_labels_ann2.csv"
+    a = tmp_path / "b_labels_A1.csv"
+    c = tmp_path / "b_labels_A2.csv"
     pd.DataFrame({"item_id": ["1", "2", "3", "4"], "label": ["negative", "positive", "highly_unsatisfied", "neutral"]}).to_csv(a, index=False)
     pd.DataFrame({"item_id": ["1", "2", "3", "4"], "label": ["negative", "neutral", "highly_unsatisfied", "neutral"]}).to_csv(c, index=False)
     labels = load_labels([str(a), str(c)])
     gold, info = build_gold(labels)
     assert info["disagreements"] == 1 and info["gold_items"] == 3
     res = evaluate_frame(gold, key)
+    assert set(res) == {"random", "enriched"}          # never pooled
     assert res["random"]["four_category"]["n"] == 2 and res["enriched"]["four_category"]["n"] == 1
     assert res["random"]["four_category"]["accuracy"] == 1.0
+    assert res["random"]["gold_basis"] == "agreed only"
 
 
 def test_invalid_labels_rejected(tmp_path):

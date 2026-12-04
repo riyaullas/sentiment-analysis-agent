@@ -33,5 +33,13 @@
 ## Process
 1. **Pilot:** both annotators label the first 50 items. Compare, discuss disagreements, then refine this guide (as v2).
 2. Label the remaining items independently.
-3. Run `python -m sentiment_agent evaluate`. It reports Cohen's κ, and builds the gold set from the items where both annotators agree.
+3. Run `python -m sentiment_agent evaluate`. What it does:
+   - **Checks the label files** against the batch key. Unknown or duplicated items are errors, and more than 2 annotators is rejected. Use short annotator codes such as `A1`, `A2`, never names.
+   - **Produces metrics only when both annotators have labelled every non-pilot item.** Otherwise it reports coverage. `--allow-partial` overrides this, and the report is then marked partial.
+   - **Excludes the pilot** (the first `annotation.pilot_n` = 50 sheet rows, or `<batch>_PILOT_items.csv`) from agreement and accuracy, because those items were discussed. Pilot agreement is reported separately.
+   - **Reports Cohen's κ with a bootstrap 95% interval**, overall and separately for the random and enriched subsets.
+   - **Builds the gold set** from items both annotators agree on, excluding `unclear`. Disagreements are written to `reports/<batch>_disagreements_LOCAL.csv` (item IDs and labels only; local, never published).
+   - **Optional adjudication:** a third person labels only the disagreed items in `<batch>_adjudicated.csv` (`item_id,label`). Results then say "agreed + adjudicated" and also give the agreed-only accuracy as a sensitivity check.
+   - **Scores against the current stored TWCS predictions** and records their model and rule version.
+   - **Never pools the random and enriched subsets.** Only the random subset estimates real-world performance.
 4. If κ for `highly_unsatisfied` versus `negative` is low, report the 3-class result as primary and treat the 4th category as exploratory.

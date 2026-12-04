@@ -235,3 +235,16 @@
 - Screenshots of all 9 pages in light and dark: `docs/evidence/ui-redesign-2026-12-03/` (git-ignored, local).
 - Tests: 58 passed. New checks: focus-visible, reduced motion, container-query KPI grid and wrapping rules exist; no page reads raw TWCS, processed data, the local DB or the annotation key.
 - Data, analytics, engine and pipeline unchanged; `app_data/` untouched by the redesign.
+
+## 2026-12-04 — Phase 3, step 1: evaluation methodology fixes
+- Audit found problems in the not-yet-used evaluation. Fixed in `evaluation/evaluate.py` and `metrics.py`:
+  - **Pilot excluded** (first 50 sheet rows, `annotation.pilot_n`, or a `<batch>_PILOT_items.csv` list) from κ and accuracy, because pilot items are discussed. Pilot κ is reported separately.
+  - **Disagreements** written to a local file (`reports/<batch>_disagreements_LOCAL.csv`: IDs and labels, no text). An optional `<batch>_adjudicated.csv` may resolve only disagreed items. Results state the gold basis and give agreed-only accuracy as a sensitivity check.
+  - **Validation:** label items must be in the key; duplicates are errors; more than 2 annotators is rejected (previously only the first two were silently used); coverage is reported per annotator.
+  - **Completeness gate:** no metrics until both annotators have labelled every non-pilot item (`--allow-partial` marks the report partial).
+  - **κ per subset** (random / enriched) with bootstrap 95% intervals.
+  - The **pooled "all_items" result was removed**: random and enriched are never combined.
+  - **Macro-F1** now also counts classes the model predicted but humans never used (F1 = 0).
+  - **Predictions** come from the current stored TWCS run, recording its model and rule version (`rules-v1.1`); the batch key (run 2, v1) is used only for the sample type. All 500 key predictions were verified to match v1.1.
+- The 500-item batch, the key and all research data are unchanged. No human labels exist; `evaluate` still reports "awaiting human labels".
+- Tests: 65 passed. New `tests/test_evaluation_workflow.py` uses artificial labels only.

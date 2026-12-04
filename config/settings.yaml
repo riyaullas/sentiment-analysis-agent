@@ -40,6 +40,7 @@ tickets:
 annotation:
   random_n: 300        # representative subset (supports population-level estimates)
   enriched_n: 200      # oversampled rare/ambiguous cases (NOT representative)
+  pilot_n: 50          # first N sheet rows are the pilot: discussed, so excluded from metrics
   random_seed: 20261130
 
 analytics:

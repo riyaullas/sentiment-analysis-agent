@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     ev = sub.add_parser("evaluate")
     ev.add_argument("--labels", nargs="*", default=None,
                     help="completed annotation CSVs (default: all *_labels_*.csv in annotations dir)")
+    ev.add_argument("--allow-partial", action="store_true",
+                    help="compute metrics before every annotator has finished (report is marked partial)")
     args = parser.parse_args(argv)
 
     settings = load_settings(args.config)
@@ -78,7 +80,7 @@ def dispatch(args, settings):
         return build_annotation_batch(settings)
     if cmd == "evaluate":
         from .evaluation.evaluate import run_evaluation
-        return run_evaluation(settings, args.labels)
+        return run_evaluation(settings, args.labels, allow_partial=args.allow_partial)
     if cmd == "export-public":
         from .pipeline.export_public import export_public
         return export_public(settings)

@@ -31,7 +31,10 @@ def per_class(y_true, y_pred, labels) -> dict[str, dict[str, float]]:
 def summary(y_true, y_pred, labels) -> dict:
     n = len(y_true)
     pc = per_class(y_true, y_pred, labels)
-    present = [l for l in labels if pc[l]["support"] > 0]
+    # Macro-F1 averages every class that occurs in the gold labels OR in the predictions. A class the model
+    # predicts but humans never used scores F1 = 0 and counts: dropping it would hide those false positives.
+    predicted = set(y_pred)
+    present = [l for l in labels if pc[l]["support"] > 0 or l in predicted]
     acc = sum(1 for t, p in zip(y_true, y_pred) if t == p) / n if n else 0.0
     return {
         "n": n, "accuracy": acc,
@@ -49,6 +52,28 @@ def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> float:
     ca, cb = Counter(a), Counter(b)
     pe = sum(ca[k] * cb.get(k, 0) for k in ca) / (n * n)
     return 1.0 if pe == 1 else (po - pe) / (1 - pe)
+
+
+def kappa_bootstrap_ci(a: Sequence[str], b: Sequence[str], n_boot: int = 2000, seed: int = 20261130,
+                       level: float = 0.95) -> tuple[float, float]:
+    """Percentile bootstrap interval for Cohen's kappa (items resampled with replacement)."""
+    import random
+    n = len(a)
+    if n < 2:
+        return (float("nan"), float("nan"))
+    rng = random.Random(seed)
+    stats = []
+    for _ in range(n_boot):
+        idx = [rng.randrange(n) for _ in range(n)]
+        k = cohen_kappa([a[i] for i in idx], [b[i] for i in idx])
+        if not math.isnan(k):
+            stats.append(k)
+    if not stats:
+        return (float("nan"), float("nan"))
+    stats.sort()
+    lo_i = int(math.floor((1 - level) / 2 * (len(stats) - 1)))
+    hi_i = int(math.ceil((1 + level) / 2 * (len(stats) - 1)))
+    return (stats[lo_i], stats[hi_i])
 
 
 def wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
