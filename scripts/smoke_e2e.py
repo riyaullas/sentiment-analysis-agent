@@ -1,8 +1,11 @@
 """End-to-end browser smoke test of a RUNNING app (local container or deployed URL).
 
 Drives a real browser (Playwright + Chrome) through all 9 pages and the live text-analysis flow,
-over the real HTTP + WebSocket path. Fails on any Streamlit exception block, missing title, or
-missing charts/tables where the page should have them. Saves a screenshot per page.
+over the real HTTP + WebSocket path. Fails on any Streamlit exception block, missing title,
+missing charts/tables where the page should have them, or ANY request to another origin
+(the app promises no third-party requests). Also checks the explorer search, the theme switcher
+(persists across a fresh load) and phone-width layout (no page-level horizontal overflow).
+Saves a screenshot per page. Needs: pip install playwright (uses the installed Google Chrome).
 
 Usage:  python scripts/smoke_e2e.py --url http://localhost:8501 [--out reports/verification/screens]
 """
@@ -89,10 +92,62 @@ def run(url: str, out: Path) -> dict:
                        and all(v for v in r.get("analyse", {}).values() if isinstance(v, bool)))
             page.screenshot(path=str(out / f"{name.split(' ')[0].lower()}.png"), full_page=True)
             results["pages"][name] = r
-        results["external_requests"] = sorted(set(external))[:20]
+        results["interactions"] = interactions(page, url)
         browser.close()
-    results["all_ok"] = all(r["ok"] for r in results["pages"].values())
+        results["mobile"] = mobile_overflow(p, url)
+        results["external_requests"] = sorted(set(external))[:20]
+    results["all_ok"] = (all(r["ok"] for r in results["pages"].values()) and not results["external_requests"]
+                         and all(results["interactions"].values()) and not results["mobile"]["overflowing"])
     return results
+
+
+def interactions(page, url: str) -> dict:
+    """Explorer search narrows the list; theme switch applies and survives a fresh load of another page."""
+    out = {}
+    page.goto(url + "/explorer", wait_until="domcontentloaded")
+    page.wait_for_selector("h1", timeout=60_000)
+    wait_idle(page)
+    page.get_by_placeholder("Ticket number, summary or customer comment").fill("INC0010000")
+    page.keyboard.press("Enter")
+    wait_idle(page)
+    out["explorer_search"] = "1 of 1,000 tickets" in page.locator("[data-testid='stMain']").inner_text()
+
+    def theme():
+        return page.evaluate("document.documentElement.dataset.saTheme")
+
+    start = theme()
+    target = "Dark" if start == "light" else "Light"
+    page.locator("[data-testid='stSidebar'] button").filter(has_text=target).first.click()
+    page.wait_for_load_state("domcontentloaded")
+    page.wait_for_selector("h1", timeout=60_000)
+    wait_idle(page)
+    page.wait_for_timeout(800)
+    out["theme_switch_applies"] = theme() == target.lower()
+    page.goto(url + "/about", wait_until="domcontentloaded")
+    page.wait_for_selector("h1", timeout=60_000)
+    wait_idle(page)
+    page.wait_for_timeout(800)
+    out["theme_persists_on_new_page"] = theme() == target.lower()
+    page.locator("[data-testid='stSidebar'] button").filter(has_text=start.capitalize()).first.click()  # restore
+    page.wait_for_load_state("domcontentloaded")
+    wait_idle(page)
+    return out
+
+
+def mobile_overflow(p, url: str) -> dict:
+    """Every page at 375 px: the main area must not scroll sideways (tables/charts may scroll inside)."""
+    browser = p.chromium.launch(channel="chrome", headless=True, args=["--no-proxy-server"])
+    page = browser.new_page(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+    overflowing = []
+    for slug in ("", "tracker", "recurring", "trends", "explorer", "analyse", "research", "evaluation", "about"):
+        page.goto(f"{url}/{slug}", wait_until="domcontentloaded")
+        page.wait_for_selector("h1", timeout=120_000)
+        wait_idle(page)
+        if page.evaluate("(() => { const m = document.querySelector(\"[data-testid='stMain']\");"
+                         " return m.scrollWidth > m.clientWidth + 1; })()"):
+            overflowing.append(slug or "overview")
+    browser.close()
+    return {"width": 375, "overflowing": overflowing}
 
 
 if __name__ == "__main__":

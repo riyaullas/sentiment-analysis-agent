@@ -286,3 +286,11 @@
 - `docs/DEPLOYMENT.md`: Community Cloud is now the recommended ₹0 path (doc facts, settings table, steps, smoke test, what was and wasn't verified). Render and buying a domain are marked optional. The GitHub repository is confirmed public.
 - **Not yet done:** an actual Community Cloud deploy (needs your sign-in at share.streamlit.io).
 - Tests: 73 passed (project venv and clean 3.12).
+
+## 2026-12-04 — Phase 3, step 6: browser smoke test
+- Playwright 1.65.3 installed in the Python 3.12 test environment on D: (session scratchpad). It uses the installed Chrome 158, so no browser download. `requirements-smoke.txt` added; the app's own requirements are unchanged.
+- `scripts/smoke_e2e.py` now also fails on any request to another origin, and checks explorer search, the theme switch (applies and persists on a freshly loaded page) and phone width (no page-level horizontal overflow on all 9 pages at 375 px).
+- **Bug found and fixed:** the favicon `page_icon=":material/insights:"` made every visitor's browser fetch an SVG from `fonts.gstatic.com`, contradicting "no third-party requests". It is now a local 2.5 KB PNG of the app mark (`app/assets/favicon.png`). A regression test forbids material page icons and CDN/font URLs.
+- **Result against the local app:** all 9 pages OK; Analyse flow OK (4 results, visitor Markdown shown as text, no external image); explorer search, theme switch and persistence OK; 0 pages overflowing at 375 px; **0 external requests**; first load 4.7 s. The only console messages are Streamlit's harmless `/<page>/_stcore/health` 404 probes when a sub-page URL is opened directly.
+- `docs/DEPLOYMENT.md`: how to run the smoke test against a local or deployed URL.
+- Tests: 74 passed.

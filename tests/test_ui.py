@@ -121,3 +121,13 @@ def test_public_pages_never_read_raw_or_annotation_data():
         text = page.read_text(encoding="utf-8")
         for f in forbidden:
             assert f not in text, (page.name, f)
+
+
+def test_no_third_party_assets():
+    """Material-icon favicons and web fonts would make visitors' browsers call Google (fonts.gstatic.com)."""
+    shell = (ROOT / "app" / "streamlit_app.py").read_text(encoding="utf-8")
+    assert 'page_icon=":material' not in shell and (ROOT / "app" / "assets" / "favicon.png").exists()
+    for f in [ROOT / "app" / "assets" / "theme.css", ROOT / ".streamlit" / "config.toml",
+              *(ROOT / "app" / "views").glob("*.py"), ROOT / "app" / "ui.py"]:
+        text = f.read_text(encoding="utf-8")
+        assert not re.search(r"https?://(fonts\.|cdn|unpkg|googleapis|gstatic)", text), f.name

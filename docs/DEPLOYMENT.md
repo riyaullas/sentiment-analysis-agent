@@ -45,6 +45,23 @@
 
 **Updating:** push to `main`. Community Cloud redeploys automatically.
 
+**Browser smoke test.** Run it against a local app or the deployed URL:
+```
+pip install -r requirements-smoke.txt     # Playwright only; uses the installed Google Chrome
+python scripts/smoke_e2e.py --url https://<your-app>.streamlit.app --out reports/verification/screens
+```
+It fails if:
+- any of the 9 pages shows an exception, has no title, or is missing its charts or tables;
+- the Analyse text flow breaks, or visitor text is rendered as Markdown;
+- the browser makes **any request to another origin**;
+- explorer search doesn't narrow the results;
+- the theme switch doesn't apply or doesn't persist;
+- any page scrolls sideways at 375 px.
+
+Console 404s for `/<page>/_stcore/health` are Streamlit's own base-path probe when a sub-page URL is opened directly. They are harmless.
+
+Passed locally on 2026-12-04 (Chrome 158, Playwright 1.65.3).
+
 ## 0. What gets deployed (and what never does)
 
 | Shipped in the image | Never shipped or committed |

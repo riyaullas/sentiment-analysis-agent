@@ -20,7 +20,9 @@ import streamlit as st  # noqa: E402
 from sentiment_agent import __version__  # noqa: E402
 from sentiment_agent.logging_utils import setup_logging  # noqa: E402
 
-st.set_page_config(page_title="Sentiment Analysis Agent", page_icon=":material/insights:", layout="wide",
+# Local favicon: a :material/...: page icon is fetched from fonts.gstatic.com, a third-party request.
+st.set_page_config(page_title="Sentiment Analysis Agent",
+                   page_icon=str(Path(__file__).resolve().parent / "assets" / "favicon.png"), layout="wide",
                    menu_items={"About": f"Sentiment Analysis Agent v{__version__}"})
 setup_logging()
 
