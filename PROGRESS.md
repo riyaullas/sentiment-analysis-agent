@@ -248,3 +248,14 @@
   - **Predictions** come from the current stored TWCS run, recording its model and rule version (`rules-v1.1`); the batch key (run 2, v1) is used only for the sample type. All 500 key predictions were verified to match v1.1.
 - The 500-item batch, the key and all research data are unchanged. No human labels exist; `evaluate` still reports "awaiting human labels".
 - Tests: 65 passed. New `tests/test_evaluation_workflow.py` uses artificial labels only.
+
+## 2026-12-04 — Phase 3, step 2: annotation pack
+- New `python -m sentiment_agent annotation-pack --annotators A1 A2` builds blind sheets from the **existing** batch (items and order unchanged):
+  - one `<batch>_labels_A#.csv` per annotator, with columns row, pilot, item code `T001…`, text, label and notes. There are no tweet IDs, model output or subset labels, so annotators can't look tweets up or be anchored;
+  - `<batch>_PILOT_items.csv` (rows 1–50);
+  - an item-code map kept with the key (never shared).
+  It refuses to overwrite existing files and rejects name-like annotator IDs. `evaluate` translates item codes back, rejects unknown codes, and reports coverage, including for still-empty files.
+- Generated the pack for `twcs_batch_20261130` in `data/annotations/` (git-ignored). Verified: 500 items in the original order, identical text, no tweet IDs, pilot = first 50 rows; the original sheet and key are unchanged (same hashes). `evaluate` reports 0 of 450 non-pilot items labelled per annotator.
+- Pilot composition: 32 random + 18 enriched, so the evaluated subsets are **268 random** (still a simple random sample) and **182 enriched**.
+- `docs/annotation_guidelines.md` has organiser and annotator steps: what to share and never share, short codes only, data-use rules for the masked tweets, pilot then independent main round, progress checks.
+- Tests: 67 passed (pack tests use artificial data).

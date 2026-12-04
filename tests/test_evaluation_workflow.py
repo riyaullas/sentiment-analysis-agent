@@ -138,3 +138,46 @@ def test_kappa_interval_brackets_the_estimate():
     b = ["p", "n", "p", "p", "p", "n", "n", "n", "p", "n"] * 5
     lo, hi = kappa_bootstrap_ci(a, b, n_boot=500)
     assert lo <= cohen_kappa(a, b) <= hi and 0 <= lo < hi <= 1
+
+
+# ---------------------------------------------------------------- annotator pack
+def test_pack_is_blind_ordered_and_never_overwrites(setup):
+    from sentiment_agent.evaluation.annotation import build_annotation_pack
+    settings, ann, ids, truth = setup
+    out = build_annotation_pack(settings, ["A1", "A2"])
+    assert out["items"] == 60 and out["pilot_items"] == 10
+    sheet = pd.read_csv(ann / f"{BATCH}_labels_A1.csv", dtype=str, encoding="utf-8-sig")
+    assert list(sheet.columns) == ["row", "pilot", "item", "text", "label", "notes"]   # no model output / subset
+    assert not set(sheet["item"]) & set(ids)                                          # tweet IDs hidden
+    codes = pd.read_csv(ann / f"{BATCH}_ITEMCODES_do_not_share_with_annotators.csv", dtype=str)
+    assert list(codes["item_id"]) == ids                                              # original order kept
+    assert (sheet["pilot"] == "yes").sum() == 10 and list(sheet["pilot"][:10]) == ["yes"] * 10
+    assert pd.read_csv(ann / f"{BATCH}_labels_A2.csv", dtype=str, encoding="utf-8-sig").equals(sheet)
+    with pytest.raises(FileExistsError):
+        build_annotation_pack(settings, ["A1", "A2"])
+    with pytest.raises(ValueError, match="short annotator codes"):
+        build_annotation_pack(settings, ["Priya", "A2"], force=True)
+
+
+def test_pack_sheets_flow_into_evaluation(setup):
+    from sentiment_agent.evaluation.annotation import build_annotation_pack
+    settings, ann, ids, truth = setup
+    build_annotation_pack(settings, ["A1", "A2"])
+    rep = run_evaluation(settings)
+    assert rep["status"] == "awaiting_human_labels" and rep["coverage"]["A2"]["labelled"] == 0
+    codes = pd.read_csv(ann / f"{BATCH}_ITEMCODES_do_not_share_with_annotators.csv", dtype=str)
+    by_code = dict(zip(codes["item"], codes["item_id"]))
+    for a in ("A1", "A2"):
+        f = ann / f"{BATCH}_labels_{a}.csv"
+        sheet = pd.read_csv(f, dtype=str, encoding="utf-8-sig")
+        sheet["label"] = sheet["item"].map(lambda c: truth[by_code[c]])
+        sheet.to_csv(f, index=False)
+    rep = run_evaluation(settings)
+    assert rep["status"] == "complete" and rep["agreement"]["kappa_4cat"] == 1.0
+    assert rep["results"]["random"]["four_category"]["n"] == 30
+    bad = ann / f"{BATCH}_labels_A1.csv"
+    s = pd.read_csv(bad, dtype=str)
+    s.loc[0, "item"] = "T999"
+    s.to_csv(bad, index=False)
+    with pytest.raises(ValueError, match="unknown item codes"):
+        run_evaluation(settings)

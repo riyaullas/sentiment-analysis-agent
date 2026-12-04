@@ -8,6 +8,7 @@ Commands
   load-twcs-sample    load the TWCS research sample into SQLite
   score               run the sentiment engine on unscored tickets / TWCS sample rows
   annotation-batch    export a blinded TWCS annotation batch (random + enriched) for humans
+  annotation-pack     blind per-annotator labelling sheets + pilot list from the existing batch
   evaluate            compare human labels with model predictions (TWCS only)
   export-public       write app_data/ (demo DB + aggregate-only TWCS summary) for the hosted web app
   build-all           prepare-twcs -> generate -> init -> ingest -> load -> score -> annotation-batch -> export
@@ -35,6 +36,10 @@ def main(argv: list[str] | None = None) -> int:
     sc = sub.add_parser("score")
     sc.add_argument("--target", choices=["tickets", "twcs", "all"], default="all")
     sc.add_argument("--limit", type=int, default=None)
+    pk = sub.add_parser("annotation-pack")
+    pk.add_argument("--annotators", nargs="+", default=["A1", "A2"], help="short codes, e.g. A1 A2 (not names)")
+    pk.add_argument("--batch", default=None, help="batch name (default: the only batch present)")
+    pk.add_argument("--force", action="store_true", help="overwrite existing pack files (destroys labels!)")
     ev = sub.add_parser("evaluate")
     ev.add_argument("--labels", nargs="*", default=None,
                     help="completed annotation CSVs (default: all *_labels_*.csv in annotations dir)")
@@ -78,6 +83,9 @@ def dispatch(args, settings):
     if cmd == "annotation-batch":
         from .evaluation.annotation import build_annotation_batch
         return build_annotation_batch(settings)
+    if cmd == "annotation-pack":
+        from .evaluation.annotation import build_annotation_pack
+        return build_annotation_pack(settings, args.annotators, args.batch, args.force)
     if cmd == "evaluate":
         from .evaluation.evaluate import run_evaluation
         return run_evaluation(settings, args.labels, allow_partial=args.allow_partial)

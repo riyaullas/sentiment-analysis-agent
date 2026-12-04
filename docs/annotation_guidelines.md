@@ -31,9 +31,28 @@
   failure, and `neutral` if it's a how-to question.
 
 ## Process
-1. **Pilot:** both annotators label the first 50 items. Compare, discuss disagreements, then refine this guide (as v2).
-2. Label the remaining items independently.
-3. Run `python -m sentiment_agent evaluate`. What it does:
+
+### For the organiser
+1. Build the pack (once): `python -m sentiment_agent annotation-pack --annotators A1 A2`. It writes three kinds of file to `data/annotations/` (git-ignored):
+   - `<batch>_labels_A1.csv` and `<batch>_labels_A2.csv`, one per annotator. Both list the same 500 items in the same shuffled order, with neutral item codes (`T001`…) instead of tweet IDs, and no model output or subset.
+   - `<batch>_PILOT_items.csv`: the pilot items, rows 1–50.
+   - `<batch>_ITEMCODES_do_not_share_with_annotators.csv`: maps item codes to tweet IDs.
+
+   It never overwrites existing files. `--force` would destroy labels in progress.
+2. **Give each annotator only their own `labels_A#.csv` file and this guide.** Never share the `KEY_…` or `ITEMCODES_…` files, the other annotator's file, or anything from the app or database.
+3. Annotator codes are short codes such as `A1` and `A2`. Never use names: the codes appear in reports.
+4. The texts are real customer tweets (TWCS, CC BY-NC-SA 4.0), with handles and links masked. Annotators must not publish, share or keep copies after labelling.
+5. Progress: put returned files back in `data/annotations/` and run `python -m sentiment_agent evaluate`. Until every non-pilot item is labelled by both annotators, it reports coverage only.
+
+### For annotators
+1. **Pilot (rows 1–50, `pilot = yes`):** label on your own, then compare with the other annotator and discuss disagreements. Record any guideline changes as v2 **before** continuing. Pilot items are excluded from all reported agreement and accuracy figures.
+2. **Main round (rows 51–500):** label independently. Don't discuss items, and don't look at the other file, until both of you have finished.
+3. Fill only the `label` column (and `notes` if useful). Don't reorder, add or delete rows, and don't change the `item` column. Save as CSV with the same file name.
+
+**What gets measured.** The pilot rows happen to be 32 random + 18 enriched items, so the evaluated items are **268 random** (still a simple random sample, because row order was shuffled) and **182 enriched**. Only the random subset estimates real-world performance.
+
+### Evaluation
+Run `python -m sentiment_agent evaluate`. What it does:
    - **Checks the label files** against the batch key. Unknown or duplicated items are errors, and more than 2 annotators is rejected. Use short annotator codes such as `A1`, `A2`, never names.
    - **Produces metrics only when both annotators have labelled every non-pilot item.** Otherwise it reports coverage. `--allow-partial` overrides this, and the report is then marked partial.
    - **Excludes the pilot** (the first `annotation.pilot_n` = 50 sheet rows, or `<batch>_PILOT_items.csv`) from agreement and accuracy, because those items were discussed. Pilot agreement is reported separately.
@@ -42,4 +61,5 @@
    - **Optional adjudication:** a third person labels only the disagreed items in `<batch>_adjudicated.csv` (`item_id,label`). Results then say "agreed + adjudicated" and also give the agreed-only accuracy as a sensitivity check.
    - **Scores against the current stored TWCS predictions** and records their model and rule version.
    - **Never pools the random and enriched subsets.** Only the random subset estimates real-world performance.
-4. If κ for `highly_unsatisfied` versus `negative` is low, report the 3-class result as primary and treat the 4th category as exploratory.
+
+If κ for `highly_unsatisfied` versus `negative` is low, report the 3-class result as primary and treat the 4th category as exploratory.

@@ -29,7 +29,7 @@ import pandas as pd
 from ..config import Settings
 from ..db.database import Database
 from ..logging_utils import get_logger
-from .annotation import LABEL_SET
+from .annotation import LABEL_SET, item_code_map_path
 from .metrics import cohen_kappa, kappa_bootstrap_ci, summary
 
 log = get_logger(__name__)
@@ -66,10 +66,20 @@ def _annotator_id(path: str) -> str:
 def load_labels(paths: list[str]) -> pd.DataFrame:
     frames = []
     for p in paths:
-        df = pd.read_csv(p, dtype={"item_id": str})
+        df = pd.read_csv(p, dtype={"item_id": str, "item": str}, encoding="utf-8-sig")
+        if "item_id" not in df.columns and "item" in df.columns:      # annotator pack: neutral item codes
+            batch = Path(p).stem.split("_labels_")[0]
+            code_map = item_code_map_path(Path(p).parent, batch)
+            if not code_map.exists():
+                raise FileNotFoundError(f"{p}: uses item codes but {code_map.name} is missing")
+            codes = pd.read_csv(code_map, dtype=str).set_index("item")["item_id"]
+            unknown = sorted(set(df["item"].dropna()) - set(codes.index))
+            if unknown:
+                raise ValueError(f"{p}: unknown item codes {unknown[:5]}")
+            df["item_id"] = df["item"].map(codes)
         if "label" not in df.columns or "item_id" not in df.columns:
-            raise ValueError(f"{p}: needs 'item_id' and 'label' columns")
-        df["label"] = df["label"].astype(str).str.strip().str.lower().replace({"nan": ""})
+            raise ValueError(f"{p}: needs 'item_id' (or pack 'item') and 'label' columns")
+        df["label"] = df["label"].fillna("").astype(str).str.strip().str.lower().replace({"nan": ""})
         bad = df[(df["label"] != "") & ~df["label"].isin(LABEL_SET)]
         if len(bad):
             raise ValueError(f"{p}: invalid labels {sorted(bad['label'].unique())}; allowed {LABEL_SET}")
@@ -96,15 +106,17 @@ def load_labels(paths: list[str]) -> pd.DataFrame:
     return labels
 
 
-def validate_against_key(labels: pd.DataFrame, key: pd.DataFrame, pilot: set[str]) -> dict:
-    """Reject items that are not in the batch; report coverage of the non-pilot items per annotator."""
+def validate_against_key(labels: pd.DataFrame, key: pd.DataFrame, pilot: set[str],
+                         annotators: list[str] | None = None) -> dict:
+    """Reject items that are not in the batch; report coverage of the non-pilot items per annotator
+    (including annotators whose file is still empty)."""
     unknown = sorted(set(labels["item_id"]) - set(key["item_id"]))
     if unknown:
         raise ValueError(f"{len(unknown)} labelled items are not in the batch key, e.g. {unknown[:5]}")
     expected = set(key["item_id"]) - pilot
     coverage = {}
-    for ann, part in labels.groupby("annotator_id"):
-        done = set(part["item_id"]) & expected
+    for ann in sorted(set(annotators or []) | set(labels["annotator_id"])):
+        done = set(labels.loc[labels["annotator_id"] == ann, "item_id"]) & expected
         coverage[ann] = {"labelled": len(done), "expected": len(expected),
                          "share": round(len(done) / len(expected), 4) if expected else 0.0,
                          "missing": len(expected - done)}
@@ -234,7 +246,7 @@ def run_evaluation(settings: Settings, label_paths: list[str] | None = None, all
         log.warning(msg)
         return {"status": "awaiting_human_labels", "message": msg}
     labels = load_labels(paths)
-    batches = labels["batch_name"].unique()
+    batches = sorted({Path(p).stem.split("_labels_")[0] for p in paths})
     if len(batches) != 1:
         raise ValueError(f"Label files come from different batches: {sorted(batches)}")
     batch = batches[0]
@@ -244,8 +256,11 @@ def run_evaluation(settings: Settings, label_paths: list[str] | None = None, all
     key = pd.read_csv(key_path, dtype={"item_id": str})
     pilot, pilot_source = pilot_items(ann_dir, batch, int(settings.section("annotation").get("pilot_n",
                                                                                              PILOT_N_DEFAULT)))
-    coverage = validate_against_key(labels, key, pilot)
-    complete = all(c["missing"] == 0 for c in coverage.values())
+    coverage = validate_against_key(labels, key, pilot, [_annotator_id(p) for p in paths])
+    complete = bool(coverage) and all(c["missing"] == 0 for c in coverage.values())
+    if labels.empty:
+        return {"status": "awaiting_human_labels", "coverage": coverage,
+                "message": "Label files exist but no item has been labelled yet."}
     if not complete and not allow_partial:
         log.warning("Annotation incomplete: %s", coverage)
         return {"status": "incomplete", "coverage": coverage,

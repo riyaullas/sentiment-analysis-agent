@@ -76,3 +76,69 @@ def build_annotation_batch(settings: Settings, batch_name: str | None = None) ->
             "annotate": str(sheet_path), "key": str(key_path),
             "instructions": "docs/annotation_guidelines.md",
             "next": f"Each annotator saves a copy as {batch_name}_labels_<annotatorID>.csv with `label` filled."}
+
+
+# ---------------------------------------------------------------- annotator pack
+ANNOTATOR_ID = r"[A-Za-z]{1,3}\d{1,3}"
+
+
+def item_code_map_path(ann_dir, batch: str):
+    return ann_dir / f"{batch}_ITEMCODES_do_not_share_with_annotators.csv"
+
+
+def _single_batch(ann_dir) -> str:
+    sheets = sorted(ann_dir.glob("*_TO_ANNOTATE.csv"))
+    if len(sheets) != 1:
+        raise ValueError(f"Expected exactly one *_TO_ANNOTATE.csv in {ann_dir}, found {len(sheets)}; pass --batch.")
+    return sheets[0].name.removesuffix("_TO_ANNOTATE.csv")
+
+
+def build_annotation_pack(settings: Settings, annotators: list[str] | None = None, batch: str | None = None,
+                          force: bool = False) -> dict:
+    """Blind, identical labelling sheets for each annotator, from the EXISTING batch (items and order unchanged).
+
+    Writes, next to the batch (data/annotations/, git-ignored):
+      <batch>_labels_<A>.csv          one per annotator: row, pilot, item (code T001..), text, label, notes
+      <batch>_PILOT_items.csv         the pilot item IDs (first annotation.pilot_n rows)
+      <batch>_ITEMCODES_do_not_share_with_annotators.csv   item code -> tweet item_id
+    Annotators see neutral item codes instead of tweet IDs, so they cannot look tweets up, and never see model
+    output or the sample type. Existing files are never overwritten unless force=True.
+    """
+    import re
+
+    annotators = annotators or ["A1", "A2"]
+    bad = [a for a in annotators if not re.fullmatch(ANNOTATOR_ID, a)]
+    if bad or len(set(annotators)) != len(annotators) or not 1 <= len(annotators) <= 2:
+        raise ValueError(f"Use 1-2 distinct short annotator codes such as A1 A2 (not names); got {annotators}")
+    ann_dir = settings.path("annotations_dir")
+    batch = batch or _single_batch(ann_dir)
+    sheet_path = ann_dir / f"{batch}_TO_ANNOTATE.csv"
+    key_path = ann_dir / f"{batch}_KEY_do_not_share_with_annotators.csv"
+    if not sheet_path.exists() or not key_path.exists():
+        raise FileNotFoundError(f"Batch {batch}: sheet or key missing in {ann_dir}")
+    sheet = pd.read_csv(sheet_path, dtype={"item_id": str})
+    key = pd.read_csv(key_path, dtype={"item_id": str})
+    if set(sheet["item_id"]) != set(key["item_id"]) or sheet["item_id"].duplicated().any():
+        raise ValueError("Sheet and key do not hold the same unique items; refusing to build a pack.")
+
+    pilot_n = int(settings.section("annotation").get("pilot_n", 50))
+    width = len(str(len(sheet)))
+    codes = [f"T{i + 1:0{width}d}" for i in range(len(sheet))]
+    outputs = {"codes": item_code_map_path(ann_dir, batch), "pilot": ann_dir / f"{batch}_PILOT_items.csv",
+               **{a: ann_dir / f"{batch}_labels_{a}.csv" for a in annotators}}
+    existing = [p.name for p in outputs.values() if p.exists()]
+    if existing and not force:
+        raise FileExistsError(f"Refusing to overwrite {existing}. Labels may already be in progress.")
+
+    pd.DataFrame({"item": codes, "item_id": sheet["item_id"]}).to_csv(outputs["codes"], index=False)
+    pd.DataFrame({"item_id": sheet["item_id"].head(pilot_n)}).to_csv(outputs["pilot"], index=False)
+    blank = pd.DataFrame({"row": range(1, len(sheet) + 1),
+                          "pilot": ["yes" if i < pilot_n else "no" for i in range(len(sheet))],
+                          "item": codes, "text": sheet["text"], "label": "", "notes": ""})
+    for a in annotators:
+        blank.to_csv(outputs[a], index=False, encoding="utf-8-sig")   # BOM: opens correctly in Excel
+    log.info("Annotation pack for %s: %s", batch, {k: v.name for k, v in outputs.items()})
+    return {"batch": batch, "items": len(sheet), "pilot_items": min(pilot_n, len(sheet)), "annotators": annotators,
+            "give_each_annotator": {a: outputs[a].name for a in annotators},
+            "never_share": [key_path.name, outputs["codes"].name],
+            "instructions": "docs/annotation_guidelines.md"}
