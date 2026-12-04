@@ -8,6 +8,8 @@ missing charts/tables where the page should have them, or ANY request to another
 Saves a screenshot per page. Needs: pip install playwright (uses the installed Google Chrome).
 
 Usage:  python scripts/smoke_e2e.py --url http://localhost:8501 [--out reports/verification/screens]
+        Streamlit Community Cloud: test the app frame, --url https://<app>.streamlit.app/~/+
+        (the top-level page is Community Cloud's own wrapper around that frame).
 """
 from __future__ import annotations
 
@@ -60,7 +62,8 @@ def run(url: str, out: Path) -> dict:
         page.on("request", lambda r: (not r.url.startswith(url)) and not r.url.startswith("data:")
                 and external.append(r.url))
         t0 = time.time()
-        page.goto(url, wait_until="domcontentloaded")
+        # trailing slash: on Community Cloud the app frame base ".../~/+" without it redirects to an error page
+        page.goto(url + "/", wait_until="domcontentloaded")
         page.wait_for_selector("[data-testid='stSidebar']", timeout=120_000)
         wait_idle(page, 180)
         results["first_load_seconds"] = round(time.time() - t0, 1)
@@ -83,6 +86,12 @@ def run(url: str, out: Path) -> dict:
                     "markdown_not_rendered": "![x](http://example.com/t.png) **not bold**" in body,
                     "no_external_image": page.locator("img[src*='example.com']").count() == 0,
                 }
+            for sel, n in expect.items():   # components load lazily over a real network; wait, don't relax
+                try:
+                    page.wait_for_function("([s, n]) => document.querySelectorAll(s).length >= n", arg=[sel, n],
+                                           timeout=30_000)
+                except Exception:  # noqa: BLE001 - recorded as a failed count below
+                    pass
             r["seconds"] = round(time.time() - t1, 1)
             r["title"] = (page.locator("h1").first.inner_text() if page.locator("h1").count() else None)
             r["exceptions"] = page.locator("[data-testid='stException']").count()
@@ -118,10 +127,12 @@ def interactions(page, url: str) -> dict:
     start = theme()
     target = "Dark" if start == "light" else "Light"
     page.locator("[data-testid='stSidebar'] button").filter(has_text=target).first.click()
-    page.wait_for_load_state("domcontentloaded")
+    try:   # the switch reloads the page; over a real network that takes seconds
+        page.wait_for_function(f"document.documentElement.dataset.saTheme === '{target.lower()}'", timeout=60_000)
+    except Exception:  # noqa: BLE001 - recorded as False below
+        pass
     page.wait_for_selector("h1", timeout=60_000)
     wait_idle(page)
-    page.wait_for_timeout(800)
     out["theme_switch_applies"] = theme() == target.lower()
     page.goto(url + "/about", wait_until="domcontentloaded")
     page.wait_for_selector("h1", timeout=60_000)
@@ -129,7 +140,10 @@ def interactions(page, url: str) -> dict:
     page.wait_for_timeout(800)
     out["theme_persists_on_new_page"] = theme() == target.lower()
     page.locator("[data-testid='stSidebar'] button").filter(has_text=start.capitalize()).first.click()  # restore
-    page.wait_for_load_state("domcontentloaded")
+    try:
+        page.wait_for_function(f"document.documentElement.dataset.saTheme === '{start}'", timeout=60_000)
+    except Exception:  # noqa: BLE001
+        pass
     wait_idle(page)
     return out
 

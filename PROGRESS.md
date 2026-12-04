@@ -294,3 +294,17 @@
 - **Result against the local app:** all 9 pages OK; Analyse flow OK (4 results, visitor Markdown shown as text, no external image); explorer search, theme switch and persistence OK; 0 pages overflowing at 375 px; **0 external requests**; first load 4.7 s. The only console messages are Streamlit's harmless `/<page>/_stcore/health` 404 probes when a sub-page URL is opened directly.
 - `docs/DEPLOYMENT.md`: how to run the smoke test against a local or deployed URL.
 - Tests: 74 passed.
+
+## 2026-12-04 — Smoke test against the Community Cloud deployment
+- **Deployed:** https://sentimentanalysisagent.streamlit.app (deployed by the user). The smoke test was run against the app frame `…/~/+`, because the top-level page is Community Cloud's wrapper with the app in an iframe.
+- **Script fixes, without weakening any check:**
+  - The first load now uses `url + "/"`: on Community Cloud `…/~/+` without the slash redirects to an error page.
+  - Element checks now wait up to 30 s for the same minimum counts, because components load lazily over the network (the tracker table mounted 1.5 s after the title).
+  - The theme check now waits for the theme to change, because the switch reloads the page (3.3 s remotely).
+  Localhost still passes completely.
+- **Deployed result:** 9/9 pages, 0 exceptions; Analyse text works on VADER (badge and info note shown; 4 results; Markdown not rendered); explorer search, theme switch and persistence OK; 0 pages overflowing at 375 px; evaluation pending with no accuracy figures; 0 tweet-like strings on any page; data paths return Streamlit's page shell or the sign-in redirect, never files; the public repository has no data or annotation files.
+- **Failing check (platform, not app):** external requests.
+  - The app frame sends Streamlit usage telemetry to `data.streamlit.io` and `webhooks.fivetran.com` (anonymous ID, browser info, page URL), although `config.toml` sets `gatherUsageStats = false`.
+  - The top-level wrapper loads Google Tag Manager, Google Analytics, DoubleClick, Segment, Heap and Statuspage.
+  - The app's own code makes none of these requests. **The About page's privacy line ("No third-party requests") is therefore not true for visitors of the Community Cloud URL** and needs rewording; that is pending the user's decision.
+- The remaining console 404s are Streamlit's `/<page>/_stcore/health` and `host-config` base-path probes (harmless).

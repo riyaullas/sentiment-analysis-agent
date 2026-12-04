@@ -60,6 +60,15 @@ It fails if:
 
 Console 404s for `/<page>/_stcore/health` are Streamlit's own base-path probe when a sub-page URL is opened directly. They are harmless.
 
+**On Community Cloud, test the app frame:** `--url https://<app>.streamlit.app/~/+`. The top-level page is Community Cloud's wrapper, which embeds the app in an iframe at `/~/+/`. That base URL needs the trailing slash, which the script adds.
+
+**Deployed result (2026-12-04, https://sentimentanalysisagent.streamlit.app):**
+- All app checks pass: 9/9 pages, 0 exceptions; Analyse text on VADER; explorer search; theme switch and persistence; no overflow at 375 px; evaluation pending; no tweet text, handles or IDs on any page; no data files served over HTTP.
+- **The external-request check fails because of the platform, not the app:**
+  - Inside the app frame, Streamlit's usage telemetry posts to `data.streamlit.io` and a Fivetran webhook. It sends page-view events with an anonymous ID, browser details and the page URL. It runs although `.streamlit/config.toml` sets `gatherUsageStats = false`, so the platform appears to override that setting.
+  - The top-level `*.streamlit.app` wrapper also loads Google Tag Manager, Google Analytics, DoubleClick, Segment, Heap and Statuspage.
+  - None of this comes from the app's code, and it can't be turned off on the free tier. The local and Docker deployments make no third-party requests.
+
 Passed locally on 2026-12-04 (Chrome 158, Playwright 1.65.3).
 
 ## 0. What gets deployed (and what never does)
