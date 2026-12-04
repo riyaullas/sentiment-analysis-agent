@@ -28,7 +28,7 @@ MIN_CELL_N = 30          # time cells (days, hours) with fewer messages are not 
 PUBLIC_FILES = {"demo.db", "twcs_research_summary.json", "evaluation_latest.json"}
 
 
-def _twcs_summary(db: Database, min_brand_n: int = 40) -> dict | None:
+def _twcs_summary(db: Database, min_brand_n: int = 40, settings: Settings | None = None) -> dict | None:
     df = db.query("SELECT m.brand, m.created_at, p.category, p.model_label, p.dissatisfaction_score, p.reasons "
                   "FROM twcs_messages m JOIN latest_predictions p ON p.source='twcs' "
                   "AND p.item_id = CAST(m.tweet_id AS TEXT)")
@@ -75,10 +75,23 @@ def _twcs_summary(db: Database, min_brand_n: int = 40) -> dict | None:
         "dissatisfaction_signal_counts": reasons,
         "dissatisfied_share_by_hour_utc": hourly,
         "daily": daily,
+        "vader_agreement": _vader_agreement(db, settings),
         "suppression": {"min_cell_n": MIN_CELL_N, "min_brand_n": min_brand_n,
                         "days_suppressed": int((daily_all["n"] < MIN_CELL_N).sum()),
                         "hours_suppressed": int((hours["n"] < MIN_CELL_N).sum())},
     }
+
+
+def _vader_agreement(db: Database, settings: Settings | None) -> dict | None:
+    """Aggregate agreement of the live VADER fallback with the stored RoBERTa TWCS predictions (local text only;
+    only the rates and counts are published)."""
+    from ..evaluation.backend_agreement import backend_agreement, vader_engine
+    t = db.query("SELECT m.text_masked AS text, p.model_label, p.category FROM twcs_messages m "
+                 "JOIN latest_predictions p ON p.source='twcs' AND p.item_id = CAST(m.tweet_id AS TEXT)")
+    if t.empty:
+        return None
+    return backend_agreement(t["text"].fillna("").tolist(), t["model_label"].tolist(), t["category"].tolist(),
+                             vader_engine(settings))
 
 
 def _pseudonyms(ids) -> dict:
@@ -143,7 +156,7 @@ def export_public(settings: Settings) -> dict:
     checks = demo.query("SELECT (SELECT COUNT(*) FROM twcs_messages) twcs, (SELECT COUNT(*) FROM annotations) ann, "
                         "(SELECT COUNT(*) FROM tickets) tickets, (SELECT COUNT(*) FROM predictions) preds")
     assert int(checks["twcs"].iat[0]) == 0 and int(checks["ann"].iat[0]) == 0, "public DB must not hold TWCS"
-    summary = _twcs_summary(src)
+    summary = _twcs_summary(src, settings=settings)
     if summary:
         (out / "twcs_research_summary.json").write_text(json.dumps(summary, indent=2, default=str), "utf-8")
     ev = settings.path("reports_dir") / "evaluation_latest.json"

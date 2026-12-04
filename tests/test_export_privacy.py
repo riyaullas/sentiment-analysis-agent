@@ -85,3 +85,11 @@ def test_export_publishes_only_whitelisted_aggregates(pipeline):
     (app_data / "notes.csv").write_text("x")
     with pytest.raises(RuntimeError, match="outside the public whitelist"):
         export_public(pipeline)
+
+
+def test_summary_publishes_vader_agreement_as_aggregates_only(pipeline):
+    export_public(pipeline)
+    s = json.loads((pipeline.root / "app_data" / "twcs_research_summary.json").read_text())
+    v = s["vader_agreement"]
+    assert v["n"] == 130 and 0 <= v["three_class"] <= 1 and "not accuracy" in v["note"]
+    assert SECRET_TEXT not in json.dumps(v)

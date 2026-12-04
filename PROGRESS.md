@@ -270,3 +270,11 @@
 - **Bug fix:** `export-public` never closed its SQLite connections (`with sqlite3.connect()` only commits), which blocked a second export in the same process on Windows. Now wrapped in `contextlib.closing`.
 - `demo.db` re-export was content-identical, so the committed bytes were kept.
 - Tests: 69 passed. New `tests/test_export_privacy.py` (artificial data) covers: no tweet text or IDs, no TWCS rows or annotations in `demo.db`, small cells suppressed, pseudonymised and whitelisted evaluation, partial evaluations withdrawn, unexpected files rejected.
+
+## 2026-12-04 — Phase 3, step 4: model consistency
+- **Fixed a false claim:** Analyse text said it used "the same model and rules the dashboard uses" even when VADER was active. The subtitle now depends on the live backend; with VADER it says the dashboard's stored predictions come from RoBERTa and results can differ.
+- New `evaluation/backend_agreement.py` measures how often the live VADER engine (same rules, v1.1) matches the stored RoBERTa results. Worded everywhere as agreement, not accuracy.
+  - Demo comments (computed live in the app, cached): 63.6% 3-class, 56.4% 4-category (n = 887).
+  - Real tweets (computed at export from local text; only the rates and a 4×4 count matrix are published as `vader_agreement` in `twcs_research_summary.json`): 54.6% 3-class, 47.9% 4-category (n = 6,000).
+- The Analyse VADER note and the About limitations show these figures. Re-exported summary: only `generated_at` and `vader_agreement` changed; `demo.db` bytes kept.
+- Tests: 72 passed (agreement function, export field without text, Analyse wording under VADER). Browser: Analyse and About render with no errors.

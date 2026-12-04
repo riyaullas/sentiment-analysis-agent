@@ -1,19 +1,30 @@
 import streamlit as st
 
 import ui
-from common import engine, runtime
+from common import demo_vader_agreement, engine, runtime
 from sentiment_agent.sentiment.engine import RULE_VERSION
 
 rt = runtime()
 model_badge = (":blue-badge[:material/memory: Model: RoBERTa (pretrained)]" if rt.backend == "transformer"
                else ":gray-badge[:material/memory: Model: VADER lexicon baseline]")
-ui.page_header("Analyse text", "Score customer feedback with the same model and rules the dashboard uses.",
+live_is_roberta = rt.backend == "transformer"
+ui.page_header("Analyse text",
+               "Score customer feedback with the same model and rules as the dashboard's stored predictions."
+               if live_is_roberta else
+               "Score customer feedback with the VADER lexicon baseline and the dashboard's rules. The dashboard's "
+               "stored predictions come from RoBERTa, so results here can differ from them.",
                badges=(model_badge, ":green-badge[:material/lock: Nothing you enter is stored]"))
 if rt.backend_note:
     st.info(rt.backend_note, icon=":material/info:")
-if rt.backend != "transformer":
-    st.caption("This deployment analyses text with the VADER lexicon baseline, which is weaker than the RoBERTa model "
-               "behind the dashboard's stored predictions (13 of 18 test sentences correct, against 18 of 18 for RoBERTa).")
+if not live_is_roberta:
+    demo = demo_vader_agreement()
+    real = ((rt.json_artifact("twcs_research_summary.json") or {}).get("vader_agreement") or {})
+    parts = [f"{demo['three_class']:.0%} of {demo['n']:,} demo ticket comments"]
+    if real.get("n"):
+        parts.append(f"{real['three_class']:.0%} of {real['n']:,} real customer tweets")
+    st.caption("VADER is a low-memory fallback and is weaker than RoBERTa (13 of 18 test sentences correct, against "
+               f"18 of 18). It gives the same positive / neutral / negative label as the stored RoBERTa predictions "
+               f"on {' and '.join(parts)}. That is agreement between two models, not accuracy.")
 
 # Fictional examples written for this demo. Their names describe the wording, not a verified label.
 EXAMPLES = {

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T06:23:50+00:00",
+  "generated_at": "2026-12-04T06:27:01+00:00",
   "dataset": "Customer Support on Twitter (TWCS), Kaggle v10, DOI 10.34740/kaggle/dsv/8841",
   "licence": "CC BY-NC-SA 4.0 - aggregate statistics only; no tweet text is published",
   "sample": {
@@ -765,6 +765,40 @@
       "dissatisfied": 0.5280898876404494
     }
   ],
+  "vader_agreement": {
+    "n": 6000,
+    "three_class": 0.5465,
+    "four_category": 0.47883333333333333,
+    "compared_backend": "vaderSentiment 3.3.2 (lexicon baseline)",
+    "rule_version": "dissatisfaction-rules-v1.1",
+    "matrix_reference_rows": {
+      "positive": {
+        "positive": 518,
+        "neutral": 82,
+        "negative": 42,
+        "highly_unsatisfied": 0
+      },
+      "neutral": {
+        "positive": 644,
+        "neutral": 727,
+        "negative": 183,
+        "highly_unsatisfied": 1
+      },
+      "negative": {
+        "positive": 841,
+        "neutral": 658,
+        "negative": 1251,
+        "highly_unsatisfied": 12
+      },
+      "highly_unsatisfied": {
+        "positive": 176,
+        "neutral": 94,
+        "negative": 394,
+        "highly_unsatisfied": 377
+      }
+    },
+    "note": "Agreement with stored RoBERTa predictions, not accuracy: neither is ground truth."
+  },
   "suppression": {
     "min_cell_n": 30,
     "min_brand_n": 40,

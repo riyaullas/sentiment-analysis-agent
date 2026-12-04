@@ -133,3 +133,16 @@ def test_evaluation_page_shows_metrics_only_when_a_report_exists(tmp_path, monke
     labels = [m.label for m in at.metric]
     assert "Accuracy · 4 categories" in labels and "Accuracy · 3 classes" in labels
     assert "Agreement κ (4 categories)" in labels
+
+
+def test_analyse_page_states_which_model_runs():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/analyse.py").run()
+    assert not at.exception
+    captions = " ".join(c.value for c in at.caption)
+    if os.environ.get("SA_BACKEND") == "vader":
+        assert "same model and rules" not in captions
+        assert "dashboard's stored predictions come from RoBERTa" in captions
+        assert "agreement between two models, not accuracy" in captions
+        assert "demo ticket comments" in captions and "real customer tweets" in captions

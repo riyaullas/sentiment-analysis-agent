@@ -36,3 +36,14 @@ def engine():
         return SentimentEngine(settings, backend=VaderBackend())
     return SentimentEngine(settings)
 
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def demo_vader_agreement() -> dict:
+    """Agreement of the live VADER fallback with the stored RoBERTa predictions on the demo comments."""
+    from sentiment_agent.config import load_settings
+    from sentiment_agent.evaluation.backend_agreement import backend_agreement, vader_engine
+    df = tickets()
+    c = df[df["sentiment_field"] == "customer_comment"]
+    return backend_agreement(c["customer_comment"].tolist(), c["model_label"].tolist(), c["sentiment"].tolist(),
+                             vader_engine(load_settings()))

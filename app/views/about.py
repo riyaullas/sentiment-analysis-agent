@@ -91,12 +91,17 @@ with ui.card("privacy", "Privacy", container=d):
         "**No third-party requests**: no external fonts, scripts or analytics; usage statistics are disabled.",
         "The theme preference is kept in your browser only.",
     ])
+_agree = (rt.json_artifact("twcs_research_summary.json") or {}).get("vader_agreement") or {}
+vader_line = ("The **VADER** fallback is much weaker than RoBERTa (13/18 vs 18/18 on test sentences)"
+              + (f" and gives the same 3-class label as the stored RoBERTa predictions on only "
+                 f"**{_agree['three_class']:.0%}** of {_agree['n']:,} real tweets (agreement, not accuracy)."
+                 if _agree.get("n") else "."))
 with ui.card("limits", "Known limitations"):
     ui.insights([
         "**Accuracy is not yet known**: the human annotation is pending.",
         "**Highly unsatisfied** over-triggers on recurrence wording (\"still\", \"again\", waiting times). The human "
         "evaluation decides whether the rule layer is kept, not hand-tuning.",
-        "The **VADER** fallback is much weaker than RoBERTa (13/18 vs 18/18 on test sentences).",
+        vader_line,
         "Demo tickets are **synthetic**: their patterns, including the three incident waves, were designed in.",
         "TWCS covers **Oct–Dec 2017** Twitter support conversations only.",
         "No per-visitor rate limiting; text analysis is processed one request at a time per server.",
