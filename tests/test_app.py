@@ -32,7 +32,9 @@ def test_page_renders_without_exceptions(page):
     assert not at.exception, f"home: {at.exception}"
     at.switch_page(page).run()
     assert not at.exception, f"{page}: {at.exception}"
-    assert any(PAGES[page] in t.value.lower() for t in at.title), [t.value for t in at.title]
+    # lab pages render their heading as HTML (st.html) instead of st.title
+    headings = [t.value.lower() for t in at.title] + [str(h.proto.body).lower() for h in at.get("html")]
+    assert any(PAGES[page] in h for h in headings), [t.value for t in at.title]
 
 
 def test_seed_db_created_and_analyse_works(tmp_path):

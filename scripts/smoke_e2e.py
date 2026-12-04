@@ -18,11 +18,12 @@ import json
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
 PAGES = {  # page -> minimum element expectations (css selector -> min count)
-    "Overview": {"[data-testid='stPlotlyChart']": 1, "[data-testid='stMetric']": 3},
+    "Overview": {"[data-testid='stPlotlyChart']": 1, "[data-testid='stMetric'],.lab-readout": 3},
     "Dissatisfaction tracker": {"[data-testid='stDataFrame']": 1},
     "Recurring issues": {"[data-testid='stPlotlyChart'],[data-testid='stDataFrame']": 1},
     "Trends & anomalies": {"[data-testid='stPlotlyChart']": 1},
@@ -59,8 +60,10 @@ def run(url: str, out: Path) -> dict:
         page = browser.new_page(viewport={"width": 1400, "height": 1000})
         page.on("console", lambda m: m.type == "error" and results["console_errors"].append(m.text[:300]))
         external = []
+        origin = "{0.scheme}://{0.netloc}".format(urlparse(url))
+        # blob: URLs on the app's own origin are in-memory objects (Streamlit loads component code this way)
         page.on("request", lambda r: (not r.url.startswith(url)) and not r.url.startswith("data:")
-                and external.append(r.url))
+                and not r.url.startswith("blob:" + origin + "/") and external.append(r.url))
         t0 = time.time()
         # trailing slash: on Community Cloud the app frame base ".../~/+" without it redirects to an error page
         page.goto(url + "/", wait_until="domcontentloaded")

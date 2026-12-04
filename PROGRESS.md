@@ -308,3 +308,28 @@
   - The top-level wrapper loads Google Tag Manager, Google Analytics, DoubleClick, Segment, Heap and Statuspage.
   - The app's own code makes none of these requests. **The About page's privacy line ("No third-party requests") is therefore not true for visitors of the Community Cloud URL** and needs rewording; that is pending the user's decision.
 - The remaining console 404s are Streamlit's `/<page>/_stcore/health` and `host-config` base-path probes (harmless).
+
+## 2026-12-04 — Phase 4: Intelligence Lab proposal + Overview prototype (branch `feature/intelligence-lab`)
+- `main` is untouched by this work and still 1 commit ahead of GitHub (`b1fe63a`, smoke test against Community Cloud; push held).
+- `docs/design/intelligence_lab_proposal.md` covers:
+  1. architecture audit;
+  2. the "Lab" design system (warm off-white / charcoal / one safety-orange signal colour; contrast-tested; orange = needs attention);
+  3. frontend architecture (`st.components.v2`, inline JS, no build step, no CDN);
+  4. 3D feasibility (raw WebGL rather than Three.js);
+  5. performance and deployment risks;
+  6. a page-by-page plan;
+  7. prototype measurements.
+- **Prototype (Overview only):**
+  - `app/lab/` (palette, Plotly styling, the Sentinel Core component), `app/lab/core3d.js` (raw WebGL, about 12 KB), `app/assets/lab.css` (injected only on Overview);
+  - a boot sequence with real counts, shown once per session;
+  - hero readouts;
+  - the 3D core: its ring arcs are the real sentiment shares; pointer tilt, idle motion, analysis state, SVG fallback, reduced-motion still frame, pauses when hidden or off-screen;
+  - a clickable distribution driving a drill-down;
+  - weekly volume with anomaly beacons;
+  - a category × priority matrix with cells under 10 tickets blank;
+  - the findings list.
+- **Honest-data note:** each category maps to exactly one team in the demo data, so the plan's category × team view was replaced by category × priority.
+- **Measured:** 60 fps at 0.7 ms per frame (Intel UHD); light, dark, 390 px mobile and reduced motion all with 0 errors; 0 third-party requests.
+- **Smoke test:** the Overview selector now accepts lab readouts (same minimum of 3), and same-origin `blob:` URLs are exempt from the external-request check. It passes fully against the branch.
+- Tests: 81 passed (new `tests/test_lab.py`: palette contrast, no blue/violet/pink, a dependency-free core under 20 KB with fallbacks, no external URLs, v2 API present, Overview renders real numbers).
+- **Waiting for approval** before rolling the design out to the other 8 pages.
