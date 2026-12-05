@@ -1,6 +1,6 @@
 # Project Handover: Sentiment Analysis Agent (Claude Chat → Claude Code)
 
-Handover date: 2026-12-01. Repository state at handover: `main` = initial commit + v0.2 + this handover commit.
+Handover date: 2026-12-01 (§5–10 updated 2026-12-05 to the final state: `main` at `6e7b5f7`, rules v1.2 in production).
 From here on, all engineering, GitHub and deployment work happens in **Claude Code**, in this folder only:
 `%USERPROFILE%\Projects\sentiment-analysis-agent`
 
@@ -57,73 +57,62 @@ export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary)
 
 **CLI:** `python -m sentiment_agent <command>`, with `PYTHONPATH=src`. See README.md.
 
-## 5. Test and verification results
-- **Unit and app tests:** 27 passed.
-- **Production-readiness verification:** full details in `docs/VERIFICATION.md`.
-  - Real model: 18/18 canary polarity.
-  - VADER fallback verified.
-  - Real Dockerfile built and run.
-  - All 9 pages pass in a real browser.
-  - Memory: 2 GB OK under 5 concurrent sessions, peak about 1.0 GB. The transformer is OOM at 512 MB, and the app now auto-falls back to VADER there.
-  - Persistence verified; `pip-audit` clean; no secrets or raw data in the repo or image.
-- **No accuracy has been measured yet.** It requires the human labels.
+## 5. Test and verification results (current: 2026-12-05)
+- **Tests:** 206 passed (`$env:PYTHONPATH="src"; python -m pytest -q`).
+- **Production:** Streamlit Community Cloud at <https://sentimentanalysisagent.streamlit.app>, deployed from `main` at `e9ddf64` (rules v1.2) and verified after a dashboard reboot (`6e7b5f7`):
+  - smoke test 9/9 pages, 0 exceptions;
+  - 0 cross-origin requests from the app's code;
+  - Model evaluation pending (A1 0/500, A2 0/500).
+- **History:** the 2026-12-01 container and readiness run (real model 18/18 canaries, VADER fallback, Docker build in the old workspace, memory, persistence, `pip-audit`), then every later deployment. All in `docs/VERIFICATION.md`.
+- **Accuracy:** none has been measured against human labels.
+- **AI-reference development figures:** Phases 7–8 (`docs/PROJECT_REPORT.md` §6–7, `docs/MODEL_IMPROVEMENT.md`). These are agreement with Claude, not human-validated accuracy.
 
 ## 6. Known limitations
-- "Highly unsatisfied" over-triggers on recurrence wording ("keeps crashing", "again", "still waiting"). This is to be decided by the human-labelled evaluation, not tuned by hand.
-- VADER fallback is much weaker: 13/18 canaries, κ = 0.29 against the transformer.
-- No per-visitor rate limiting. Inference is serialised per process.
-- **The production build path has never run:**
-  - the `python:3.12-slim` base image;
-  - CPU torch from `download.pytorch.org`;
-  - the model download from Hugging Face at build time.
-  The first Render build is its first real test.
+- **No human-validated accuracy yet.**
+- **Live analysis in production uses VADER** (the free tier cannot hold torch). VADER is much weaker: 13/18 canaries, κ = 0.29 against the transformer. Dashboards use stored RoBERTa predictions.
+- **Rules v1.2 trade recall for precision:**
+  - fewer false "highly unsatisfied" escalations;
+  - somewhat more missed severe cases;
+  - not statistically significant on the development test half.
+- **Not handled:** sarcasm. Non-English text is only flagged.
+- **No per-visitor rate limiting.** Inference is serialised per process.
+- **Free hosting:** the app sleeps after 12 hours; the platform and wrapper add telemetry.
+- **Render/Docker path never deployed:** the production build of `Dockerfile` and `render.yaml` has never run on Render.
 
 ## 7. Docker and network restrictions in the old (cloud) workspace
 - The cloud build workspace blocked Docker Hub, the PyTorch wheel index and Hugging Face.
 - Verification therefore used a stand-in Ubuntu 24.04 / Python 3.12 base image, PyPI's CUDA torch and a local model copy, via the build arguments `BASE_IMAGE`, `TORCH_INDEX_URL` and `model_local`. Production defaults are unchanged.
-- On this computer those sites are normally reachable, so a plain `docker build .` should use the real production path. Docker Desktop is required, and has not been checked yet.
+- Docker is not used by the current (Community Cloud) deployment.
 
 ## 8. Git and GitHub status
-**GitHub repo:** `https://github.com/riyaullas/sentiment-analysis-agent` (public). The remote contains only GitHub's `Initial commit` (4e88b72).
+- **GitHub repo:** `https://github.com/riyaullas/sentiment-analysis-agent` (public).
+- **`main`** is pushed and deployed. Development used feature branches, fast-forwarded into `main` after approval; they remain on the remote.
+- **Earlier cloud-workspace history:** kept in git-ignored `archive/sentiment-agent-dev-history.bundle`.
 
-**This repository** fast-forwards the remote:
-- `4e88b72` Initial commit;
-- `3e00c9c` v0.2 (the full project);
-- the handover commit.
+**Local-only data (git-ignored, never committed):**
+- `data/annotations/`: the annotation batch, sheets, KEY and item codes. Keep the KEY away from annotators.
+- `data/ai_evaluation/`: Phase 7 Claude labels and reports. **Never give these to the annotators.**
+- `data/dev_evaluation/`: the Phase 8 development set, labels and results.
+- `data/synthetic/`, `data/db/`, `data/processed/`, `data/raw/`.
+- The raw TWCS master copy is `Downloads\archive (1).zip`. Extract `twcs/twcs.csv` to `data/raw/twcs/` before running `prepare-twcs` or `build-all`.
 
-**Push status:** **not pushed.** The cloud session had no write access to the repo (HTTP 403). Push from this computer:
-`git push origin main`. Use your GitHub login or Git Credential Manager.
+## 9. Deployment
+- **Current:** Streamlit Community Cloud (free), deployed from `main`. After any push that changes Python modules, use **Reboot app** in the dashboard. Steps: `docs/DEPLOYMENT.md` §A.
+- **Optional, not done:**
+  - the Render Docker path (paid instance for live RoBERTa);
+  - a custom domain (`sentimentanalysisagent.com`, not purchased).
 
-**Earlier development history:**
-- Commits `8e0c0db` and `e56f4aa` were made in the cloud workspace before alignment with GitHub. They have the same final content.
-- They are kept, unmerged, in `archive/sentiment-agent-dev-history.bundle`. `archive/` is git-ignored.
-
-**Local-only data (git-ignored, not in the repo):**
-- `data/annotations/`: the annotation batch, including the KEY file. Keep it away from annotators.
-- `data/synthetic/`, `data/db/`.
-- **Raw TWCS:** `Downloads\archive (1).zip`. Extract `twcs/twcs.csv` to `data/raw/twcs/` before running `prepare-twcs` or `build-all`.
-- `data/processed/` is regenerated by `prepare-twcs` (seeded, deterministic).
-
-## 9. Render deployment plan (see `docs/DEPLOYMENT.md`)
-1. Push to GitHub.
-2. Render: **New → Blueprint** using `render.yaml`:
-   - Docker; `plan: standard` (1 CPU / 2 GB, new ID `1c-2g`, $25/month per Render's pricing page, December 2026);
-   - Singapore region; health check `/_stcore/health`; no disk.
-3. Watch the first build. Then run `python scripts/smoke_e2e.py --url https://<service>.onrender.com`.
-4. Custom domain goal: **`sentimentanalysisagent.com`**, subject to availability; not purchased.
-   1. Buy the domain with auto-renew and registrar lock.
-   2. Add the apex and `www` domains in Render.
-   3. Create exactly the DNS records Render shows, then verify; HTTPS is automatic.
+  Both cost money and need the user's approval.
 
 ## 10. Remaining tasks (in order)
-1. Verify this transfer (§11).
-2. Push to GitHub.
-3. **Mentor:** confirm that public, non-commercial use of TWCS aggregates is acceptable.
-4. Render deployment, then the smoke test on the live URL.
-5. Domain purchase, DNS, HTTPS.
-6. Human annotation of `twcs_batch_20261130`, using `docs/annotation_guidelines.md` and at least 2 annotators. As of 2026-12-05 it is **not started**: 0/500 labels for A1 and 0/500 for A2. Track progress with `annotation-status` (read-only; `--publish` updates the public progress counts). The full method is in `docs/EVALUATION_METHODOLOGY.md`.
-7. Then run `evaluate`, then `export-public`, then push. On Community Cloud, reboot the app after the push (`docs/DEPLOYMENT.md`).
-8. Act on the evaluation: rule-layer decision and error analysis. Do not extend scope before this.
+1. **Mentor:** confirm that public, non-commercial use of TWCS aggregates is acceptable.
+2. **User:** choose a code licence and add a `LICENSE` file.
+3. **Human annotation** of `twcs_batch_20261130`, using `docs/ANNOTATION_HANDOVER.md` and `docs/annotation_guidelines.md`.
+   - As of 2026-12-05 it is **not started**: 0/500 labels for A1 and 0/500 for A2.
+   - Do the pilot first, then the independent main round.
+   - Track progress with `annotation-status`.
+4. Then run `evaluate` (with optional adjudication), then `export-public`, then push and reboot the app.
+5. Act on the evaluation: decide on the rule layer and do the error analysis. Do not extend scope before this.
 
 ## 11. Continuing in Claude Code
 Open a terminal **in this folder only** and start Claude Code:
@@ -132,11 +121,11 @@ cd "$env:USERPROFILE\Projects\sentiment-analysis-agent"
 claude
 ```
 First session checklist, with no new development:
-- `git status` is clean; `git log --oneline` shows the 3 commits above.
+- `git status` is clean, and `main` matches `origin/main`.
 - `git remote -v` points to `riyaullas/sentiment-analysis-agent`.
 - The folder contains only this project. No files from other projects are present.
 - Create a **project-local** virtual environment; never reuse another project's venv:
   `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements-dev.txt` → `$env:PYTHONPATH="src"; python -m pytest -q`.
-  Expect 27 passed. The model downloads on first use.
+  Expect 206 passed. The model downloads on first use.
 
 Project rules for Claude Code are in `CLAUDE.md`.

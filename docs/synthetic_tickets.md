@@ -21,6 +21,7 @@
   - Measured on the 1,000-ticket dataset: 877 of 887 comments are different (98.9%; v0.2: 204, 23%). At most 3 tickets share a comment (v0.2: 41). 99.9% name their own issue (v0.2: 46.8%). There are no contradictions with ticket facts (v0.2: 131).
   - The wording is written to be realistic, **not** tuned to make the model agree with the intended tone.
   - **Status (2026-12-03):** `app_data/demo.db` has been rebuilt with the new comments. They were scored with the same pretrained RoBERTa model and `dissatisfaction-rules-v1.1`. Before rescoring, the local model reproduced all 465 stored ticket predictions exactly, so no model versions are mixed.
+  - **Status (2026-12-05, rules v1.2):** all ticket texts were re-scored under `dissatisfaction-rules-v1.2` (run 6; earlier runs kept). The model labels are identical; only negative vs highly unsatisfied can change. Customer comments: positive 233, neutral 214, negative 250, highly unsatisfied 190 (887). Descriptions: neutral 124, negative 859, highly unsatisfied 17 (1,000). Every comment written with an intended highly unsatisfied tone is now categorised highly unsatisfied (190/190), and every intended-negative comment negative (248/248); 2 intended-neutral comments are categorised negative. That is a check of the generator's design, **not** an accuracy claim.
   - **How it was rebuilt:**
     1. `generate-tickets`
     2. `ingest-tickets` into the existing `data/db`, which updates the comment text in place

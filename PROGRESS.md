@@ -7,7 +7,7 @@
 - **Stack:** SQLite and Streamlit.
 - **Sentiment categories:** positive, neutral, negative, plus highly unsatisfied (evidence-dependent).
 - **Twitter US Airline Sentiment:** optional.
-- **Final product:** publicly hosted web app on a custom domain (e.g. sentimentanalysisagent.com, not yet purchased). Deployment via GitHub → Render, with HTTPS.
+- **Final product:** publicly hosted web app on a custom domain (e.g. sentimentanalysisagent.com, not yet purchased). Deployment via GitHub → Render, with HTTPS. *Superseded 2026-12-04:* deployed free on Streamlit Community Cloud (sentimentanalysisagent.streamlit.app); Render and a custom domain remain optional and paid.
 
 ## 2026-11-30 — Build phase, iteration 1 (complete)
 
@@ -522,7 +522,7 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
 - **Unchanged:** the A1/A2 sheets (still 0/500), the answer key, the model, the rules and the predictions. Hashes match before and after. Tests: 176 passed.
 - **Caution:** Claude has read this batch. Its labels must never reach the human annotators, and rules must not be tuned on these items, or the human evaluation loses its independence.
 
-## 2026-12-05: Phase 8, rules v1.2 (branch `feature/phase8-model-improvement`, not merged or deployed)
+## 2026-12-05: Phase 8, rules v1.2 (developed on branch `feature/phase8-model-improvement`; merged and deployed, see next entry)
 - **Model unchanged.** The pretrained RoBERTa model and its probabilities are the same; re-scoring reproduced every model label, with p(negative) within 5e-6. Only the highly unsatisfied vs negative rule changed.
 - **Rules v1.2:** a model-negative text is escalated on ONE decisive cue (strong profanity, shouting or a run of angry emoji, a threat to leave or escalate, intense wording) or on at least 3 supporting cues together (p(negative) ≥ 0.85, harsh words, strict repeated contact, exclamation runs, mild profanity). v1.1 escalated on any 2 of 7 signals, so an "again" or an exclamation mark plus model negativity was enough.
 - **Non-English caveat:** `likely_non_english` (no dependency) sets `non_english` on each result, and the Analyse page warns that the label is unreliable. The category is never changed.
@@ -531,3 +531,20 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
 - **Investigated, not changed:** sarcasm (too little evidence for a safe rule) and the neutral/negative boundary (a confidence threshold did not help).
 - **Effect on stored predictions:** TWCS highly unsatisfied 1,041 → 526 of 6,000; demo tickets 306 → 207 of 1,887 texts. The synthetic comments now match their generator's intended tone for negative vs highly unsatisfied. That is a design check, not an accuracy claim.
 - **Tests:** 176 → 206 passed (30 new). The local smoke test passes (9/9 pages, `all_ok: true`). `app_data/` was re-exported (synthetic demo DB, aggregate TWCS summary).
+
+## 2026-12-05: Phase 8 deployed; final readiness audit and documentation
+- **Deployed:** `main` = `e9ddf64` (rules v1.2) on Community Cloud, rebooted and verified: smoke test 9/9 pages, 0 exceptions; About shows v1.2; evaluation still pending (A1 0/500, A2 0/500). Recorded in `docs/VERIFICATION.md` (`6e7b5f7`).
+- **Audit:** the docs were checked against the deployed state. Stale items fixed (documentation only; no application, model, rule, data or annotation changes):
+  - the README described Render plus a custom domain as the deployment;
+  - HANDOVER §5–10 still said 27 tests, "not pushed" and the Render plan;
+  - the VERIFICATION header read as current;
+  - the TWCS validation log stopped before processing;
+  - the synthetic-ticket status still gave v1.1.
+- **New:**
+  - `docs/PROJECT_REPORT.md`: the consolidated report for review. It publishes the Phase 7 aggregate AI-reference figures for the first time, clearly labelled as not human-validated.
+  - `docs/DEMO_SCRIPT.md`: a 5–7 minute walkthrough.
+- **Open:**
+  - the code licence (the user's choice);
+  - mentor confirmation of TWCS non-commercial use;
+  - the human annotation (0/500).
+- **Tests:** 206 passed.

@@ -1,3 +1,7 @@
+# Verification Record
+
+> **Current status (2026-12-05):** production is Streamlit Community Cloud at <https://sentimentanalysisagent.streamlit.app>, running `main` at `e9ddf64` (rules v1.2). It was verified after a reboot: 9/9 pages and 0 exceptions (see "Phase 8 deployment" below). Sections 1–9 are the **historical** 2026-12-01 readiness run, made before any public deployment. Section 10 onwards records the Community Cloud deployments in order. The Render path in §9 was never deployed.
+
 # Production-readiness verification — 2026-12-01
 
 All results below come from commands actually run in the build workspace: Linux, 2 vCPU, 8 GB RAM.

@@ -1,5 +1,7 @@
 # TWCS Validation Log
 
+> **Status note (2026-12-05):** this log records the acquisition checks of 2026-11-30 and stops there. The later processing ran successfully: `prepare-twcs` read 2,811,774 tweets, giving 1,537,843 customer messages with the brand resolved for 95.7%, and a 6,000-message random research sample (see `PROGRESS.md`, build phase, and `docs/PROJECT_REPORT.md` §3). The "Next step" and "user actions" below are historical. The mentor's confirmation of non-commercial use is still to be recorded.
+
 ## Step 1: Obtain the data and record where it came from (**COMPLETE**, 2026-11-30)
 
 **Completed**

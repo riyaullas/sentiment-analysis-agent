@@ -67,4 +67,5 @@ Every value below was observed directly unless marked otherwise.
 ## 5. Not verified
 - The original `archive (1).zip` on the user's PC remains the long-term master copy. The workspace copy may not outlast this session.
 - No contents of `twcs.csv` (rows, columns, dates, brands) have been inspected yet. That is Step 3.
+  - *Update 2026-12-05:* historical. The file has since been processed by `prepare-twcs` (2,811,774 tweets; see `docs/twcs_validation_log.md` and `PROGRESS.md`).
 - Whether internship use counts as non-commercial is still to be confirmed by the mentor.
