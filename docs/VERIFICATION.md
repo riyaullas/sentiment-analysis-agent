@@ -193,3 +193,48 @@ The local run against the same commit also passes fully, with 0 cross-origin req
   - the "No customer feedback" filter shows 113 tickets;
   - Recurring shows 16 groups with a most representative ticket;
   - "This is my third complaint. Resolve ASAP." shows Positive with "Needs review".
+
+### Phase 6 deployment (2026-12-05, `83c6c5f`)
+- **Merge:** `feature/phase6-human-evaluation` was fast-forwarded into `main` (`620fc4b` → `83c6c5f`) and pushed. This deploy changed shared modules, so the app was rebooted from the Community Cloud dashboard, following `docs/DEPLOYMENT.md`. The new version was live at 17:29 IST, with no error banner and no `ImportError`.
+- **Smoke test** (`scripts/smoke_e2e.py` against the public URL):
+  - 9/9 pages ok, 0 exceptions, 1.2–3.8 s per page; first load 11.4 s;
+  - explorer search, the theme switch and persistence passed;
+  - no overflow at 375 px;
+  - 0 cross-origin requests from the app's code;
+  - evaluation pending;
+  - `all_ok: true`.
+- **Console errors:** 15 × 404 and 1 × 403 from the platform wrapper, the same pattern as earlier production runs.
+- **Model evaluation page, as served live:**
+  - status "Awaiting human labels";
+  - Annotator A1 0 / 500 and A2 0 / 500 (pilot 0/50, main 0/450 each);
+  - evaluation set 450 (268 random + 182 enriched);
+  - annotator agreement "Pending";
+  - the label-mapping and limitations cards are present;
+  - **no accuracy, macro-F1 or κ value** shown, and no annotator-disagreement section.
+- **Phase 5 regression checks (live):**
+  - ITSM follow-up order in the tracker and the queue;
+  - Explorer ITSM and dissatisfaction sorts;
+  - 113 no-feedback tickets;
+  - 16 recurring groups;
+  - the review example still Positive + "Needs review";
+  - 0 console errors other than the wrapper's 404s.
+  - The script's check for the tracker's default sort label cannot read the selectbox value. The value was confirmed as "Follow-up order" from a screenshot earlier the same day.
+
+### Annotation readiness audit (2026-12-05)
+Run on the real files without printing any tweet text or label. Only counts and booleans were output.
+
+| Check | Result |
+|---|---|
+| Same records in both sheets | Yes: 500 rows each, with the same item codes, order and text. The codes are unique and map one-to-one to the key |
+| Pilot identified | Yes: `pilot = yes` on rows 1–50 in both sheets, matching `…_PILOT_items.csv` (32 random + 18 enriched) |
+| Main round split | 450 rows: **268 random + 182 enriched** |
+| Model predictions hidden | Yes. Sheet columns are `row, pilot, item, text, label, notes`: no prediction, subset, run or tweet ID. Codes are `T001`–`T500`, and no tweet ID appears in any text. The share of random items in any 50-row window ranges from 0.44 to 0.72, so position does not reveal the subset |
+| Annotators can't see each other's answers | Each annotator has a separate file. Neither file refers to the other or to the private files in any non-text column. The public status file shows counts only, with no label distributions. Keeping the files apart is a matter of how they are handed out; see `docs/ANNOTATION_HANDOVER.md` |
+| Key and code map private | `data/` and `reports/` are git-ignored. No annotation CSV has ever been committed (all branches). `app_data/` holds only `demo.db`, `twcs_research_summary.json` and the counts-only `annotation_status.json` |
+| `annotation-status` | Works on the real files: stage `awaiting_annotation`, 0/500 for both annotators, 0 problems, 0 warnings, same items |
+| Overwrite protection | Tested on a temporary copy. `annotation-pack` without `--force` is refused. With `--force`, it is refused as soon as one label exists, and the sheet is unchanged |
+| Backups | Tested on the copy. One backup appears when the first label appears; there is no duplicate for unchanged content; a second backup appears when the label changes. Each backup is byte-identical to the sheet. Status never modified the sheet |
+| `evaluate` | On the real (empty) sheets it returns `incomplete`, with no metrics. The full flow is covered by tests on artificial data only (`tests/test_annotation_workflow.py`, `tests/test_evaluation_workflow.py`) |
+| Real files untouched | SHA-256 of every file in `data/annotations/` was identical before and after the audit; the temporary copy was deleted |
+
+**Problem found:** a sheet saved from Excel as plain "CSV" (ANSI/cp1252) rather than "CSV UTF-8" makes `annotation-status` and `evaluate` stop with an unhandled `UnicodeDecodeError`. This was tested on an artificial file. It fails loudly and corrupts nothing. Mitigation for now: the handover tells annotators to save as "CSV UTF-8". A friendlier error message would need a small code change.

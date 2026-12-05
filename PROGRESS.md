@@ -497,3 +497,19 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
   - partial runs marked preliminary and never published.
 - **Model evaluation page:** annotation progress per annotator, evaluation-set size, agreement shown as "Pending", the label mapping, and limitations and threats to validity. When a complete evaluation exists, it also shows macro precision and recall, the annotator confusion matrix and per-category agreement. It still shows no metrics today.
 - **Tests:** 150 → 176 passed (26 new). The local smoke test passes (9/9 pages, evaluation pending).
+
+## 2026-12-05: Phase 6 deployed; annotation readiness
+- **Production:** `main` = `83c6c5f`, deployed with a dashboard reboot.
+  - Smoke test: 9/9 pages, 0 exceptions, `all_ok: true`.
+  - The Model evaluation page shows A1 0/500, A2 0/500, agreement Pending, and no metrics.
+  - Phase 5 features (ITSM and SLA order, 16 groups, 113 no-feedback tickets, Needs review) are still correct.
+  - Details: `docs/VERIFICATION.md`.
+- **Readiness audit** (counts only, no text or labels read out): both sheets match, the pilot is rows 1–50, and the main round is 268 random + 182 enriched. Predictions are hidden, private files were never committed, the status command works, and the overwrite guard and backups were verified on a temporary copy. The real files were byte-identical afterwards.
+- **Problem found:** a sheet saved from Excel as plain "CSV" stops the checker with `UnicodeDecodeError`. Annotators are told to save as "CSV UTF-8". A friendlier error message is a possible small code fix.
+- **New `docs/ANNOTATION_HANDOVER.md`:** what annotators receive, the labels, the pilot, the independent main round, saving and returning sheets, progress checks, and what must not be discussed.
+- **Remaining:**
+  1. Issue the sheets and complete the pilot (and a v2 of the guidelines if needed).
+  2. Complete the independent main round, 450 rows per annotator.
+  3. Run `evaluate`, with optional adjudication.
+  4. Run `export-public`, then deploy and reboot.
+  - No accuracy can be stated before then.

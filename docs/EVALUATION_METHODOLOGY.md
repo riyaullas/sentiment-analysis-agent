@@ -43,7 +43,7 @@ The four categories, defined in [annotation_guidelines.md](annotation_guidelines
 
 1. **Blinding.**
    - Each annotator receives only their own sheet, `…_labels_A1.csv` or `…_labels_A2.csv`. Both sheets hold the same 500 items in the same order.
-   - Each sheet has five columns: row, pilot flag, a neutral item code (`T001`…), the masked text, and empty `label`/`notes` columns.
+   - Each sheet has six columns: row, pilot flag, a neutral item code (`T001`…), the masked text, and empty `label`/`notes` columns. The annotators' brief is [ANNOTATION_HANDOVER.md](ANNOTATION_HANDOVER.md).
    - The sheets contain no tweet IDs, model output or subset.
    - The key (`…_KEY_…`) and the code map (`…_ITEMCODES_…`) never leave the organiser.
 2. **Pilot (rows 1–50):** label independently, then compare and discuss. Any change to the guidelines is recorded as v2 **before** the main round.
