@@ -31,8 +31,9 @@ STAGES = {
                "One local database holds everything, with every model run recorded (model name, rule version).",
                "db/schema.sql · db/database.py · pipeline/ingest.py"),
     "engine": ("local", "Sentiment engine", "Pretrained RoBERTa + transparent rules",
-               "RoBERTa scores negative / neutral / positive; negative texts with at least "
-               f"{rules.get('min_signals', 2)} dissatisfaction signals become highly unsatisfied, with the reasons kept. "
+               "RoBERTa scores negative / neutral / positive; negative texts with one decisive intensity cue, or at "
+               f"least {rules.get('min_supporting_signals', 3)} supporting cues, become highly unsatisfied, with the "
+               "reasons kept. "
                "VADER is the low-memory fallback.",
                "sentiment/engine.py · sentiment/backends.py · sentiment/dissatisfaction.py"),
     "analytics": ("local", "Analytics + evaluation", "Distribution, clusters, anomalies, human-label metrics",
@@ -77,17 +78,19 @@ with ui.card("how", "How a text is classified", container=a):
     ui.steps([
         ("done", "1 · Model", "The pretrained model scores the text as negative, neutral or positive; the most likely "
                               "class is the model label."),
-        ("done", "2 · Signals", "Only for negative texts: seven transparent signals are checked (strong negativity, "
-                                "escalation, repeated contact, profanity, urgency, shouting, exclamations)."),
-        ("done", "3 · Rule", f"With at least {rules.get('min_signals', 2)} signals the text becomes highly "
-                             "unsatisfied, and the signals that fired are recorded as the reason."),
+        ("done", "2 · Signals", "Only for negative texts: decisive cues (profanity, shouting, a threat to leave or "
+                                "escalate, intense wording) and supporting cues (strong negativity, harsh words, "
+                                "repeated contact, exclamations, mild profanity) are checked."),
+        ("done", "3 · Rule", "One decisive cue, or at least "
+                             f"{rules.get('min_supporting_signals', 3)} supporting cues together, makes the text highly "
+                             "unsatisfied, and the cues that fired are recorded as the reason."),
     ])
 with ui.card("model", "Model information", container=b):
     ui.detail_list([
         ("Model", model_cfg.get("name", "?")), ("Training", "Pretrained, used as-is (not fine-tuned)"),
         ("Classes", "Negative, neutral, positive"), ("Rule layer", RULE_VERSION),
         ("Strong negativity", f"p(negative) ≥ {rules.get('strong_negative_prob', 0.85)}"),
-        ("Escalation threshold", f"≥ {rules.get('min_signals', 2)} signals"),
+        ("Escalation threshold", f"1 decisive cue or ≥ {rules.get('min_supporting_signals', 3)} supporting cues"),
         ("Live analysis here", "RoBERTa" if rt.backend == "transformer" else "VADER lexicon baseline (low memory)"),
         ("Fallback", "VADER when the transformer cannot load or memory is below 1 GB"),
     ])

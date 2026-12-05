@@ -43,14 +43,15 @@ Provenance and checksums: `docs/twcs_provenance.md`, `docs/twcs_validation_log.m
 TWCS raw CSV ──prepare-twcs──► processed parquet ──load-twcs-sample──┐
 Ticket generator (seeded) ──generate-tickets──► CSV ──ingest──────────┤──► SQLite (tickets, twcs_messages,
                                                                      │     model_runs, predictions,
-SentimentEngine (RoBERTa + rules v1.1, VADER fallback) ──score───────┘     annotations, evaluation_runs)
+SentimentEngine (RoBERTa + rules v1.2, VADER fallback) ──score───────┘     annotations, evaluation_runs)
 annotation-batch ─► annotation-pack ─► human labels (annotation-status) ─► evaluate ─► metrics (κ, macro-F1, Wilson CI)
 export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary) ─► Streamlit app (9 pages)
 ```
 
 **Model:**
 - `cardiffnlp/twitter-roberta-base-sentiment-latest`, pretrained, 3-class, **not fine-tuned**.
-- `dissatisfaction-rules-v1.1`: a negative text with at least 2 signals becomes "highly unsatisfied". Signals are computed only for negative texts.
+- `dissatisfaction-rules-v1.2` (Phase 8): a model-negative text becomes "highly unsatisfied" on one decisive cue (strong profanity, shouting, a threat to leave or escalate, intense wording) or on at least 3 supporting cues. v1.1 used any 2 of 7 signals. See `docs/MODEL_IMPROVEMENT.md` (development metrics against an AI reference, not human-validated).
+- Needs review keeps the v1 signals and is separate from the category. Non-English texts are flagged as a caveat only.
 
 **App pages:** Overview, Dissatisfaction tracker, Recurring issues (TF-IDF + average-linkage hierarchical, v2), Trends & anomalies (weekly, MAD z-score), Ticket explorer, Analyse text (nothing stored), Research (aggregates only), Model evaluation, About.
 

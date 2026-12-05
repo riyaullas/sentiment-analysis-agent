@@ -238,3 +238,23 @@ Run on the real files without printing any tweet text or label. Only counts and 
 | Real files untouched | SHA-256 of every file in `data/annotations/` was identical before and after the audit; the temporary copy was deleted |
 
 **Problem found:** a sheet saved from Excel as plain "CSV" (ANSI/cp1252) rather than "CSV UTF-8" makes `annotation-status` and `evaluate` stop with an unhandled `UnicodeDecodeError`. This was tested on an artificial file. It fails loudly and corrupts nothing. Mitigation for now: the handover tells annotators to save as "CSV UTF-8". A friendlier error message would need a small code change.
+
+### Phase 8 rules v1.2 (2026-12-05, branch `feature/phase8-model-improvement`, local only)
+- **Tests:** 206 passed. This includes `tests/test_rules_v12.py` (30): ordinary complaints vs severe dissatisfaction, sarcastic positive (a documented limitation), neutral technical reports, non-English input, Needs review unchanged, rule version.
+- **Re-score** (runs 6 tickets and 7 TWCS; runs 1–5 kept):
+  - model labels identical on all 1,887 ticket texts and all 6,000 TWCS texts;
+  - maximum |Δp(negative)| 5e-6;
+  - categories changed only between negative and highly unsatisfied.
+- **Integrity:**
+  - SHA-256 of every file in `data/annotations/` unchanged;
+  - Phase 7 frozen AI labels and the development labels unchanged;
+  - A1 and A2 still 0/500.
+- **Privacy:**
+  - `app_data/demo.db` holds 0 TWCS rows and 0 annotations;
+  - the TWCS summary is aggregate only;
+  - the development set and labels are in git-ignored `data/dev_evaluation/`.
+- **Local smoke test** (`scripts/smoke_e2e.py`, port 8517): 9/9 pages, `all_ok: true`, 0 app external requests, no overflow at 375 px.
+- **Analyse page:**
+  - a three-cue complaint shows "3 intensity cues fired" with its chips;
+  - a Japanese message shows the not-English caveat with its label unchanged.
+- **Not deployed:** production still runs `main` (rules v1.1).

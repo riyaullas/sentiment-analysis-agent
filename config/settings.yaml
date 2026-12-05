@@ -25,7 +25,10 @@ dissatisfaction:
   # "highly_unsatisfied" is a heuristic layer on top of a NEGATIVE model prediction.
   # It is a hypothesis to be validated against human labels — not an established class.
   strong_negative_prob: 0.85     # p(negative) at or above this counts as one signal
-  min_signals: 2                 # signals needed to escalate negative -> highly_unsatisfied
+  # Rules v1.2: negative -> highly_unsatisfied on ONE decisive cue (strong profanity, shouting, threat to
+  # leave/escalate, intense wording) or on at least this many supporting cues occurring together.
+  min_supporting_signals: 3
+  min_signals: 2                 # Needs review: v1 text signals needed to flag a non-negative label
 
 twcs:
   research_sample_size: 6000     # representative random sample of customer messages (scored)

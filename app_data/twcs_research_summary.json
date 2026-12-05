@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T06:27:01+00:00",
+  "generated_at": "2026-12-05T13:50:52+00:00",
   "dataset": "Customer Support on Twitter (TWCS), Kaggle v10, DOI 10.34740/kaggle/dsv/8841",
   "licence": "CC BY-NC-SA 4.0 - aggregate statistics only; no tweet text is published",
   "sample": {
@@ -9,8 +9,8 @@
   },
   "model": {
     "model_name": "cardiffnlp/twitter-roberta-base-sentiment-latest (pretrained, not fine-tuned)",
-    "rule_version": "dissatisfaction-rules-v1.1",
-    "finished_at": "2026-12-01 14:11:40"
+    "rule_version": "dissatisfaction-rules-v1.2",
+    "finished_at": "2026-12-05 13:50:04"
   },
   "important": "These are MODEL PREDICTIONS, not human-verified labels.",
   "distribution": [
@@ -30,17 +30,17 @@
     },
     {
       "category": "negative",
-      "count": 2762,
-      "share": 0.4603333333333333,
-      "ci95_low": 0.44775085520422764,
-      "ci95_high": 0.47296657345011917
+      "count": 3277,
+      "share": 0.5461666666666667,
+      "ci95_low": 0.5335434236836091,
+      "ci95_high": 0.5587308295212058
     },
     {
       "category": "highly_unsatisfied",
-      "count": 1041,
-      "share": 0.1735,
-      "ci95_low": 0.16412780183081477,
-      "ci95_high": 0.18329002478206585
+      "count": 526,
+      "share": 0.08766666666666667,
+      "ci95_low": 0.0807718592267244,
+      "ci95_high": 0.09508914283568844
     }
   ],
   "by_brand": [
@@ -49,8 +49,8 @@
       "total": 636,
       "positive": 43,
       "neutral": 236,
-      "negative": 259,
-      "highly_unsatisfied": 98,
+      "negative": 310,
+      "highly_unsatisfied": 47,
       "dissatisfied_share": 0.5613207547169812
     },
     {
@@ -58,8 +58,8 @@
       "total": 629,
       "positive": 17,
       "neutral": 104,
-      "negative": 352,
-      "highly_unsatisfied": 156,
+      "negative": 414,
+      "highly_unsatisfied": 94,
       "dissatisfied_share": 0.8076311605723371
     },
     {
@@ -67,8 +67,8 @@
       "total": 325,
       "positive": 4,
       "neutral": 63,
-      "negative": 184,
-      "highly_unsatisfied": 74,
+      "negative": 228,
+      "highly_unsatisfied": 30,
       "dissatisfied_share": 0.7938461538461539
     },
     {
@@ -76,8 +76,8 @@
       "total": 228,
       "positive": 23,
       "neutral": 80,
-      "negative": 107,
-      "highly_unsatisfied": 18,
+      "negative": 115,
+      "highly_unsatisfied": 10,
       "dissatisfied_share": 0.5482456140350878
     },
     {
@@ -85,8 +85,8 @@
       "total": 209,
       "positive": 61,
       "neutral": 31,
-      "negative": 70,
-      "highly_unsatisfied": 47,
+      "negative": 102,
+      "highly_unsatisfied": 15,
       "dissatisfied_share": 0.5598086124401914
     },
     {
@@ -94,8 +94,8 @@
       "total": 199,
       "positive": 52,
       "neutral": 46,
-      "negative": 82,
-      "highly_unsatisfied": 19,
+      "negative": 87,
+      "highly_unsatisfied": 14,
       "dissatisfied_share": 0.507537688442211
     },
     {
@@ -103,8 +103,8 @@
       "total": 175,
       "positive": 9,
       "neutral": 33,
-      "negative": 86,
-      "highly_unsatisfied": 47,
+      "negative": 113,
+      "highly_unsatisfied": 20,
       "dissatisfied_share": 0.76
     },
     {
@@ -112,8 +112,8 @@
       "total": 162,
       "positive": 6,
       "neutral": 43,
-      "negative": 76,
-      "highly_unsatisfied": 37,
+      "negative": 95,
+      "highly_unsatisfied": 18,
       "dissatisfied_share": 0.6975308641975309
     },
     {
@@ -121,8 +121,8 @@
       "total": 160,
       "positive": 54,
       "neutral": 30,
-      "negative": 64,
-      "highly_unsatisfied": 12,
+      "negative": 70,
+      "highly_unsatisfied": 6,
       "dissatisfied_share": 0.475
     },
     {
@@ -130,8 +130,8 @@
       "total": 133,
       "positive": 3,
       "neutral": 18,
-      "negative": 80,
-      "highly_unsatisfied": 32,
+      "negative": 97,
+      "highly_unsatisfied": 15,
       "dissatisfied_share": 0.8421052631578947
     },
     {
@@ -139,8 +139,8 @@
       "total": 129,
       "positive": 5,
       "neutral": 38,
-      "negative": 64,
-      "highly_unsatisfied": 22,
+      "negative": 75,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.6666666666666666
     },
     {
@@ -148,8 +148,8 @@
       "total": 124,
       "positive": 18,
       "neutral": 51,
-      "negative": 35,
-      "highly_unsatisfied": 20,
+      "negative": 50,
+      "highly_unsatisfied": 5,
       "dissatisfied_share": 0.4435483870967742
     },
     {
@@ -157,8 +157,8 @@
       "total": 124,
       "positive": 11,
       "neutral": 27,
-      "negative": 64,
-      "highly_unsatisfied": 22,
+      "negative": 75,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.6935483870967742
     },
     {
@@ -166,8 +166,8 @@
       "total": 113,
       "positive": 19,
       "neutral": 27,
-      "negative": 42,
-      "highly_unsatisfied": 25,
+      "negative": 56,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.5929203539823009
     },
     {
@@ -175,8 +175,8 @@
       "total": 111,
       "positive": 3,
       "neutral": 27,
-      "negative": 76,
-      "highly_unsatisfied": 5,
+      "negative": 78,
+      "highly_unsatisfied": 3,
       "dissatisfied_share": 0.7297297297297297
     },
     {
@@ -184,8 +184,8 @@
       "total": 109,
       "positive": 4,
       "neutral": 22,
-      "negative": 54,
-      "highly_unsatisfied": 29,
+      "negative": 74,
+      "highly_unsatisfied": 9,
       "dissatisfied_share": 0.7614678899082569
     },
     {
@@ -193,8 +193,8 @@
       "total": 108,
       "positive": 28,
       "neutral": 23,
-      "negative": 44,
-      "highly_unsatisfied": 13,
+      "negative": 46,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.5277777777777778
     },
     {
@@ -202,8 +202,8 @@
       "total": 94,
       "positive": 23,
       "neutral": 27,
-      "negative": 36,
-      "highly_unsatisfied": 8,
+      "negative": 40,
+      "highly_unsatisfied": 4,
       "dissatisfied_share": 0.46808510638297873
     },
     {
@@ -211,8 +211,8 @@
       "total": 92,
       "positive": 7,
       "neutral": 30,
-      "negative": 41,
-      "highly_unsatisfied": 14,
+      "negative": 46,
+      "highly_unsatisfied": 9,
       "dissatisfied_share": 0.5978260869565217
     },
     {
@@ -220,8 +220,8 @@
       "total": 90,
       "positive": 4,
       "neutral": 26,
-      "negative": 53,
-      "highly_unsatisfied": 7,
+      "negative": 57,
+      "highly_unsatisfied": 3,
       "dissatisfied_share": 0.6666666666666666
     },
     {
@@ -229,8 +229,8 @@
       "total": 89,
       "positive": 10,
       "neutral": 24,
-      "negative": 45,
-      "highly_unsatisfied": 10,
+      "negative": 49,
+      "highly_unsatisfied": 6,
       "dissatisfied_share": 0.6179775280898876
     },
     {
@@ -238,8 +238,8 @@
       "total": 79,
       "positive": 10,
       "neutral": 15,
-      "negative": 37,
-      "highly_unsatisfied": 17,
+      "negative": 43,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.6835443037974683
     },
     {
@@ -247,8 +247,8 @@
       "total": 79,
       "positive": 5,
       "neutral": 17,
-      "negative": 28,
-      "highly_unsatisfied": 29,
+      "negative": 40,
+      "highly_unsatisfied": 17,
       "dissatisfied_share": 0.7215189873417721
     },
     {
@@ -256,8 +256,8 @@
       "total": 75,
       "positive": 4,
       "neutral": 19,
-      "negative": 42,
-      "highly_unsatisfied": 10,
+      "negative": 45,
+      "highly_unsatisfied": 7,
       "dissatisfied_share": 0.6933333333333334
     },
     {
@@ -265,8 +265,8 @@
       "total": 68,
       "positive": 3,
       "neutral": 15,
-      "negative": 41,
-      "highly_unsatisfied": 9,
+      "negative": 45,
+      "highly_unsatisfied": 5,
       "dissatisfied_share": 0.7352941176470589
     },
     {
@@ -283,8 +283,8 @@
       "total": 65,
       "positive": 2,
       "neutral": 22,
-      "negative": 37,
-      "highly_unsatisfied": 4,
+      "negative": 39,
+      "highly_unsatisfied": 2,
       "dissatisfied_share": 0.6307692307692307
     },
     {
@@ -292,8 +292,8 @@
       "total": 61,
       "positive": 21,
       "neutral": 13,
-      "negative": 21,
-      "highly_unsatisfied": 6,
+      "negative": 23,
+      "highly_unsatisfied": 4,
       "dissatisfied_share": 0.4426229508196721
     },
     {
@@ -301,8 +301,8 @@
       "total": 60,
       "positive": 11,
       "neutral": 16,
-      "negative": 20,
-      "highly_unsatisfied": 13,
+      "negative": 22,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.55
     },
     {
@@ -310,8 +310,8 @@
       "total": 60,
       "positive": 4,
       "neutral": 19,
-      "negative": 30,
-      "highly_unsatisfied": 7,
+      "negative": 33,
+      "highly_unsatisfied": 4,
       "dissatisfied_share": 0.6166666666666667
     },
     {
@@ -328,8 +328,8 @@
       "total": 58,
       "positive": 3,
       "neutral": 5,
-      "negative": 35,
-      "highly_unsatisfied": 15,
+      "negative": 39,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.8620689655172413
     },
     {
@@ -337,8 +337,8 @@
       "total": 56,
       "positive": 6,
       "neutral": 10,
-      "negative": 29,
-      "highly_unsatisfied": 11,
+      "negative": 36,
+      "highly_unsatisfied": 4,
       "dissatisfied_share": 0.7142857142857143
     },
     {
@@ -355,8 +355,8 @@
       "total": 49,
       "positive": 3,
       "neutral": 9,
-      "negative": 18,
-      "highly_unsatisfied": 19,
+      "negative": 26,
+      "highly_unsatisfied": 11,
       "dissatisfied_share": 0.7551020408163265
     },
     {
@@ -364,8 +364,8 @@
       "total": 46,
       "positive": 9,
       "neutral": 8,
-      "negative": 25,
-      "highly_unsatisfied": 4,
+      "negative": 28,
+      "highly_unsatisfied": 1,
       "dissatisfied_share": 0.6304347826086957
     },
     {
@@ -373,8 +373,8 @@
       "total": 43,
       "positive": 2,
       "neutral": 15,
-      "negative": 18,
-      "highly_unsatisfied": 8,
+      "negative": 24,
+      "highly_unsatisfied": 2,
       "dissatisfied_share": 0.6046511627906976
     },
     {
@@ -382,8 +382,8 @@
       "total": 42,
       "positive": 2,
       "neutral": 9,
-      "negative": 22,
-      "highly_unsatisfied": 9,
+      "negative": 27,
+      "highly_unsatisfied": 4,
       "dissatisfied_share": 0.7380952380952381
     },
     {
@@ -391,8 +391,8 @@
       "total": 42,
       "positive": 0,
       "neutral": 9,
-      "negative": 22,
-      "highly_unsatisfied": 11,
+      "negative": 30,
+      "highly_unsatisfied": 3,
       "dissatisfied_share": 0.7857142857142857
     },
     {
@@ -400,8 +400,8 @@
       "total": 42,
       "positive": 12,
       "neutral": 8,
-      "negative": 15,
-      "highly_unsatisfied": 7,
+      "negative": 19,
+      "highly_unsatisfied": 3,
       "dissatisfied_share": 0.5238095238095238
     },
     {
@@ -409,8 +409,8 @@
       "total": 40,
       "positive": 14,
       "neutral": 2,
-      "negative": 16,
-      "highly_unsatisfied": 8,
+      "negative": 24,
+      "highly_unsatisfied": 0,
       "dissatisfied_share": 0.6
     },
     {
@@ -418,19 +418,21 @@
       "total": 40,
       "positive": 3,
       "neutral": 13,
-      "negative": 16,
-      "highly_unsatisfied": 8,
+      "negative": 17,
+      "highly_unsatisfied": 7,
       "dissatisfied_share": 0.6
     }
   ],
   "dissatisfaction_signal_counts": {
     "strong_negative": 2117,
-    "escalation": 510,
-    "repeated_contact": 452,
-    "profanity": 366,
+    "harsh_words": 374,
+    "repeated_contact": 321,
     "exclamations": 236,
-    "urgency": 67,
-    "shouting": 40
+    "mild_profanity": 218,
+    "profanity": 217,
+    "threat_or_escalation": 104,
+    "shouting": 74,
+    "intense_language": 72
   },
   "dissatisfied_share_by_hour_utc": {
     "0": 0.6586345381526104,
@@ -768,33 +770,33 @@
   "vader_agreement": {
     "n": 6000,
     "three_class": 0.5465,
-    "four_category": 0.47883333333333333,
+    "four_category": 0.5388333333333334,
     "compared_backend": "vaderSentiment 3.3.2 (lexicon baseline)",
-    "rule_version": "dissatisfaction-rules-v1.1",
+    "rule_version": "dissatisfaction-rules-v1.2",
     "matrix_reference_rows": {
       "positive": {
         "positive": 518,
         "neutral": 82,
-        "negative": 42,
-        "highly_unsatisfied": 0
+        "negative": 40,
+        "highly_unsatisfied": 2
       },
       "neutral": {
         "positive": 644,
         "neutral": 727,
-        "negative": 183,
-        "highly_unsatisfied": 1
+        "negative": 176,
+        "highly_unsatisfied": 8
       },
       "negative": {
-        "positive": 841,
-        "neutral": 658,
-        "negative": 1251,
-        "highly_unsatisfied": 12
+        "positive": 935,
+        "neutral": 702,
+        "negative": 1639,
+        "highly_unsatisfied": 1
       },
       "highly_unsatisfied": {
-        "positive": 176,
-        "neutral": 94,
-        "negative": 394,
-        "highly_unsatisfied": 377
+        "positive": 82,
+        "neutral": 50,
+        "negative": 45,
+        "highly_unsatisfied": 349
       }
     },
     "note": "Agreement with stored RoBERTa predictions, not accuracy: neither is ground truth."

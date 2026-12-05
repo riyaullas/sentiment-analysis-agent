@@ -16,7 +16,7 @@ This document is the single description of how the sentiment system will be vali
 
 - **System under test:**
   - the pretrained `cardiffnlp/twitter-roberta-base-sentiment-latest` model, used as-is and not fine-tuned, which outputs negative, neutral or positive;
-  - followed by the transparent rule layer `dissatisfaction-rules-v1.1`. It turns a model-negative text with at least 2 dissatisfaction signals into **highly unsatisfied**.
+  - followed by the transparent rule layer `dissatisfaction-rules-v1.2`. It turns a model-negative text with one decisive intensity cue, or at least 3 supporting cues, into **highly unsatisfied** ([MODEL_IMPROVEMENT.md](MODEL_IMPROVEMENT.md)).
 - **Sample frame:** customer conversation-opening tweets in TWCS. From these, a seeded simple random **research sample of 6,000** was drawn and scored (seed 20261130). Handles and links are masked before anything is stored.
 - **Annotation batch** `twcs_batch_20261130`: 500 tweets from the research sample, in shuffled order.
   - **300 random:** a simple random sample, so it represents the frame.
@@ -110,6 +110,7 @@ Macro averages include every class that appears in the gold labels **or** the pr
 - **Leakage check:**
   - The batch key records the run that drew the batch: run 2, rules v1, 2026-11-30. Predictions are evaluated from the current stored run, run 4, rules v1.1, re-scored on 2026-12-01.
   - The report records whether these are the same run and says so when they differ.
+  - **Rules v1.2 (Phase 8, 2026-12-05)** replaced v1.1 before any human label existed. It was developed and tested only on 400 other TWCS tweets with AI-reference labels; no item of this batch was used to build, choose or check it. The batch is re-scored under v1.2, which adds new runs and keeps the old ones. The model and its probabilities are unchanged, so only highly unsatisfied versus negative can differ.
   - v1.1 fixed a bug: signals had been computed for non-negative texts. The fix was made before any label existed, so it couldn't have been informed by labels. **None of the 500 batch items changed category** between the two runs (checked 2026-12-05).
 - **Provenance:** the report records the model name, rule version, run ID and generation time.
 

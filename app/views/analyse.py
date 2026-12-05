@@ -142,11 +142,17 @@ else:
                                f"{len(found)} signal is present ({ui.signals_text(found)}); the rules escalate only "
                                f"texts the model rates negative, and {eng.min_signals} are needed to flag a review.")
                 elif r.category == "highly_unsatisfied":
-                    why.append(f"**{r.dissatisfaction_score}** signals fired (at least {eng.min_signals} needed), so "
-                               "it was escalated to **Highly unsatisfied**.")
+                    why.append(f"**{r.dissatisfaction_score}** intensity cue{'s' if r.dissatisfaction_score != 1 else ''}"
+                               f" fired: one decisive cue (profanity, shouting, a threat to leave or escalate, intense "
+                               f"wording) or at least {eng.min_supporting} supporting cues, so it was escalated to "
+                               "**Highly unsatisfied**.")
                 else:
-                    why.append(f"**{r.dissatisfaction_score}** signal{'s' if r.dissatisfaction_score != 1 else ''} "
-                               f"fired; {eng.min_signals} are needed to escalate, so it stays **Negative**.")
+                    why.append(f"**{r.dissatisfaction_score}** supporting cue{'s' if r.dissatisfaction_score != 1 else ''}"
+                               f" and no decisive cue; escalation needs one decisive cue or {eng.min_supporting} "
+                               "supporting cues, so it stays **Negative**.")
+                if r.non_english:
+                    why.append("This text looks **not English**. The model is English-only, so treat the label with "
+                               "caution.")
                 ui.insights(why)
                 if r.reasons or review:
                     st.markdown(ui.signal_chips(r.reasons or review))

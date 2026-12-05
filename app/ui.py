@@ -46,15 +46,22 @@ SIGNAL_NAMES = {
     "strong_negative": "Strong negativity", "escalation": "Escalation language",
     "repeated_contact": "Repeated contact", "profanity": "Profanity",
     "exclamations": "Repeated exclamation marks", "urgency": "Urgency", "shouting": "Shouting (capitals)",
+    "threat_or_escalation": "Threat to leave or escalate", "intense_language": "Intense wording",
+    "harsh_words": "Harsh words", "mild_profanity": "Mild profanity",
 }
 SIGNAL_HELP = {
     "Strong negativity": "The model's probability of negative is at least 0.85.",
     "Escalation language": "Words such as escalate, manager, complaint, unacceptable, fed up.",
-    "Repeated contact": "Phrases such as 'again', 'still not', 'third time', 'been waiting', 'for days'.",
-    "Profanity": "Swear words aimed at the service.",
+    "Repeated contact": "Phrases such as 'still not', 'third time', 'several calls', 'for days' (Needs review also "
+                        "counts 'again').",
+    "Profanity": "Strong swear words.",
+    "Threat to leave or escalate": "Switching provider, cancelling, legal action, 'never again', asking for a manager.",
+    "Intense wording": "An intensifier with a strong feeling, such as 'extremely disappointed'.",
+    "Harsh words": "Words such as worst, terrible, ridiculous, unacceptable, rude.",
+    "Mild profanity": "Words such as sucks, crap, damn, WTF.",
     "Repeated exclamation marks": "Three or more '!' or '?!'.",
     "Urgency": "Words such as urgent, immediately, can't work, production down.",
-    "Shouting (capitals)": "Several words written in capitals.",
+    "Shouting (capitals)": "Several words written in capitals, or a run of angry emoji.",
 }
 
 COLUMN_NAMES = {
