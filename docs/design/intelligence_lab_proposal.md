@@ -128,3 +128,23 @@ Measured with Chrome 158 (Playwright) against the local app:
 **Known prototype gaps (handled at roll-out):** the logo mark and the theme switcher's active state still use the
 old indigo (global `config.toml` / logo SVG); other pages keep the old design until approved; the Analyse text
 "analysis state" of the core is implemented but only wired up at roll-out.
+
+## 8. Rollout results (all nine pages, 2026-12-05)
+
+| Page | Distinct layout |
+|---|---|
+| 1 Overview | Signal command: boot sequence, Sentinel Core (real sentiment arcs), readouts, selectable distribution → drill-down, category × priority matrix, anomaly beacons |
+| 2 Tracker | Dissatisfaction monitor: attention queue (open + highly unsatisfied, keyboard buttons) beside the worklist; case file with timeline |
+| 3 Recurring | Issue intelligence: issue map (busiest-week share × dissatisfied share, flag thresholds as guides), click to inspect |
+| 4 Trends | Signal timeline: instrument strip, drag-to-zoom timeline, anomaly cards |
+| 5 Explorer | Case investigation: list beside a case file with a real-timestamp timeline |
+| 6 Analyse | Analysis console: the core enters its analysis state during real scoring and shows the analysed mix |
+| 7 Research | Research intelligence: method sheet, Wilson-interval brand ranking, model agreement matrix |
+| 8 Evaluation | Validation protocol: status steps, batch composition (268 / 182 / 50 pilot) |
+| 9 About | Product architecture: interactive local/public diagram with the privacy boundary |
+
+Measured locally (Chrome 158, Intel UHD integrated graphics, ANGLE/D3D11):
+- **Sentinel Core:** 60 fps at about 0.6 ms of work per frame (Overview); 0 fps when scrolled off-screen; about 51–55 fps on Analyse.
+- **Memory:** about 33 MB page JS heap; Streamlit server about 263 MB.
+- **Smoke test:** first load 4.4 s; page switches 1.2–2.5 s, except Recurring issues at 7.8 s on its first visit (TF-IDF clustering; cached afterwards) and Analyse at 4.3 s (it includes running an analysis).
+- **Verification:** 9 pages × light / dark / 390 px mobile with 0 exceptions, 0 overflow, the correct theme, 0 external requests and 0 console errors; the smoke test passes fully.

@@ -379,3 +379,15 @@
 - **About → "Product architecture":** an interactive architecture diagram with a keyboard-accessible stage selector. It marks LOCAL vs PUBLIC zones with the public export as the privacy boundary; the selected stage shows what it does and its code modules.
 - Verified: the three pages in light, dark and mobile with 0 exceptions, 0 overflow and 0 external requests.
 - Tests: 84 passed.
+
+## 2026-12-05 — Phase 4 rollout complete (awaiting approval to merge)
+- All nine pages use the Lab design system, each with its own layout (see `docs/design/intelligence_lab_proposal.md` section 8).
+- **Final checks:**
+  - 84 tests passed;
+  - the Playwright smoke test passes fully (9/9 pages, the Analyse flow, explorer search, theme switch and persistence, 0 overflow at 375 px, 0 external requests);
+  - 9 pages × light / dark / mobile are clean.
+- **Performance:**
+  - core 60 fps at about 0.6 ms per frame on integrated graphics, paused off-screen;
+  - page JS heap about 33 MB; server about 263 MB;
+  - Recurring issues takes 7.8 s on its first visit (clustering, then cached).
+- Branch `feature/intelligence-lab`; `main` (`b1fe63a`) and production (`8f1a3a3`) untouched. Nothing merged or deployed.
