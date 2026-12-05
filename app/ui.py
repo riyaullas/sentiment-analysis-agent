@@ -374,6 +374,31 @@ def _fmt_time(v) -> str:
     return "—" if pd.isna(t) else f"{t:%d %b %Y, %H:%M}"
 
 
+def _span(a, b) -> str:
+    h = (b - a).total_seconds() / 3600
+    return f"+{h:.0f} h" if h < 48 else f"+{h / 24:.1f} d"
+
+
+def case_timeline(t: pd.Series, *, vertical: bool = False) -> None:
+    """Ticket lifecycle from its real timestamps; steps not reached yet are shown as pending, never invented."""
+    steps = [("Opened", pd.to_datetime(t.get("opened_at"), errors="coerce")),
+             ("Customer comment", pd.to_datetime(t.get("customer_comment_at"), errors="coerce")),
+             ("Resolved", pd.to_datetime(t.get("resolved_at"), errors="coerce")),
+             ("Closed", pd.to_datetime(t.get("closed_at"), errors="coerce"))]
+    if not isinstance(t.get("customer_comment"), str):
+        steps = [x for x in steps if x[0] != "Customer comment"]
+    nodes, prev = [], None
+    for name, when in sorted(steps, key=lambda x: (pd.isna(x[1]), x[1] if not pd.isna(x[1]) else pd.Timestamp.max)):
+        done = not pd.isna(when)
+        meta = (f"{when:%d %b %Y %H:%M}" + (f" · {_span(prev, when)}" if prev is not None else "")) if done else "pending"
+        nodes.append(f'<li class="{"done" if done else "todo"}"><b>{esc(name.upper())}</b><span>{esc(meta)}</span></li>')
+        if done:
+            prev = when
+    state = esc(str(t.get("state", "")).upper())
+    st.html(f'<ol class="lab-timeline{" vertical" if vertical else ""}" aria-label="Ticket timeline">{"".join(nodes)}</ol>'
+            f'<div class="lab-note">State now: {state}. Times are this ticket&#39;s own timestamps (synthetic demo data).</div>')
+
+
 def ticket_detail(t: pd.Series, *, key: str = "ticket", stacked: bool = False) -> None:
     """Full, readable view of one ticket: summary, pills, description, customer comment, facts and signals.
     stacked=True puts the facts under the text, for narrow placements such as a side panel."""
@@ -382,6 +407,7 @@ def ticket_detail(t: pd.Series, *, key: str = "ticket", stacked: bool = False) -
         st.markdown(" ".join([sentiment_badge(t["sentiment"]), f":gray-badge[{t['priority']}]", f":gray-badge[{t['state']}]",
                               ":red-badge[SLA breached]" if t["sla_breached"] else ":green-badge[SLA met]",
                               f":gray-badge[Reopened ×{int(t['reopen_count'])}]" if t["reopen_count"] else ""]))
+        case_timeline(t, vertical=stacked)
         left, right = (st.container(), st.container()) if stacked else st.columns([3, 2], gap="large")
         with left:
             st.caption("Description")

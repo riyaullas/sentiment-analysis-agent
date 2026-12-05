@@ -361,3 +361,10 @@
 - KPI values no longer truncate in narrow columns (they wrap and scale to the card width); checked at 1440, 1024 and 390 px.
 - Verified in the browser: queue to case by keyboard; map click opens group #6; brushing zooms to 19 Jul – 6 Sep and "Full period" restores it; Monitor pages in light, dark and mobile with 0 exceptions, 0 overflow, 0 external requests and 0 console errors.
 - Tests: 84 passed. One earlier full run took 25 minutes with 2 failures; it didn't reproduce (those tests passed alone in 8 s and in two later full runs of 28 s and 40 s), so it was treated as transient machine load.
+
+## 2026-12-05 — Phase 4 rollout, milestone 3: Investigate pages
+- **Analyse text → "Analysis console":** the input console sits beside the Sentinel Core. Pressing Analyse puts the core into its **analysis state while the engine really scores the text**; it then re-renders with the ring set to the **actual mix of the analysed messages** ("ring = your N messages"; before any analysis it shows the demo ticket mix). VADER scores in milliseconds, so the analysis state is held for at least 0.8 s to be perceptible (stated in the code); with RoBERTa the real scoring time dominates. Result readouts sit above two-column result cards, with the scoring time shown.
+- **Ticket explorer → "Case investigation":** each case file now has a timeline built from the ticket's own timestamps (opened, customer comment, resolved, closed, with elapsed time between steps). Steps not yet reached are shown as "pending", never invented. It is vertical in narrow panels and on phones. The tracker case file gets the same timeline.
+- Verified in Chrome: core label "demo ticket mix" → "analysing 4 message(s)…" → "your 4 message(s)", legend 50% positive / 50% neutral (the real VADER results), 4 result cards, 0 errors; explorer timeline opened 29 Nov 21:23 → resolved +16 h → comment +17 h → closed pending. Explorer, Analyse and Tracker in light, dark and mobile: 0 exceptions, 0 overflow, 0 external requests.
+- **Dev note:** the auto-reload dev server does not reliably reload edited modules such as `ui.py`; restart it after module changes.
+- Tests: 84 passed.

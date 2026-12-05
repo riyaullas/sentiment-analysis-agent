@@ -6,7 +6,7 @@ from common import tickets
 from sentiment_agent.analytics import queries as Q
 
 ui.page_header("Ticket explorer", "Search, filter and open any demo ticket to investigate it in full.",
-               source="synthetic")
+               source="synthetic", display="Case|investigation")
 df = tickets()
 FILTER_KEYS = ("ex_q", "ex_cat", "ex_sen", "ex_state", "ex_prio", "ex_team")
 

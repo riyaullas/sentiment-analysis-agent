@@ -1,7 +1,10 @@
+import time
+
 import streamlit as st
 
 import ui
-from common import demo_vader_agreement, engine, runtime
+from common import demo_vader_agreement, engine, runtime, tickets
+from lab.core3d import sentinel_core
 from sentiment_agent.sentiment.engine import RULE_VERSION
 
 rt = runtime()
@@ -13,7 +16,8 @@ ui.page_header("Analyse text",
                if live_is_roberta else
                "Score customer feedback with the VADER lexicon baseline and the dashboard's rules. The dashboard's "
                "stored predictions come from RoBERTa, so results here can differ from them.",
-               badges=(model_badge, ":green-badge[:material/lock: Nothing you enter is stored]"))
+               badges=(model_badge, ":green-badge[:material/lock: Nothing you enter is stored]"),
+               display="Analysis|console")
 if rt.backend_note:
     st.info(rt.backend_note, icon=":material/info:")
 if not live_is_roberta:
@@ -40,55 +44,96 @@ def _use(name: str) -> None:
     st.session_state["analyse_text"] = ("\n".join(EXAMPLES.values()) if name == "All four" else EXAMPLES[name])
 
 
-with ui.card("input", "Customer feedback", "One message per line, up to 20 lines and "
-                                           f"{rt.max_chars:,} characters per line."):
-    st.html('<div class="sa-hint">Try an example:</div>')
-    with st.container(horizontal=True, gap="small"):
-        for name in [*EXAMPLES, "All four"]:
-            st.button(name, key=f"ex_{name}", on_click=_use, args=(name,), type="tertiary",
-                      icon=":material/playlist_add:" if name == "All four" else ":material/chat:")
-    text = st.text_area("Text", key="analyse_text", height=180, max_chars=rt.max_chars * 20,
-                        label_visibility="collapsed",
-                        placeholder="e.g. This is the third time my VPN has failed this week - please escalate!")
-    run = st.button("Analyse", type="primary", icon=":material/auto_awesome:")
+MIX = "analyse_last_mix"
+console, core_col = st.columns([3, 2], gap="medium")
+with console:
+    with ui.card("input", "Customer feedback", "One message per line, up to 20 lines and "
+                                               f"{rt.max_chars:,} characters per line."):
+        st.html('<div class="sa-hint">Try an example:</div>')
+        with st.container(horizontal=True, gap="small"):
+            for name in [*EXAMPLES, "All four"]:
+                st.button(name, key=f"ex_{name}", on_click=_use, args=(name,), type="tertiary",
+                          icon=":material/playlist_add:" if name == "All four" else ":material/chat:")
+        text = st.text_area("Text", key="analyse_text", height=200, max_chars=rt.max_chars * 20,
+                            label_visibility="collapsed",
+                            placeholder="e.g. This is the third time my VPN has failed this week - please escalate!")
+        run = st.button("Analyse", type="primary", icon=":material/auto_awesome:")
 
-if run:
+with core_col:
+    with st.container(key="lab-panel-1-analyse-core"):
+        mix_label = st.empty()
+        slot = st.empty()
+        legend = st.empty()
+
+
+def _show_core(shares: dict, state: str, key: str, label: str) -> None:
+    mix_label.html(f'<div class="lab-label"><span><b>[CORE]</b>Sentinel core</span>'
+                   f'<span class="lab-meta">{ui.esc(label)}</span></div>')
+    with slot.container():
+        sentinel_core(shares, state=state, height=330, key=key)
+    legend.html('<div class="lab-legend">' + "".join(
+        f'<div><i style="background:{ui.palette()["sentiment"][k]}"></i>{ui.pretty(k)}<b>{shares.get(k, 0):.0%}</b></div>'
+        for k in ui.SENTIMENT_ORDER) + "</div>")
+
+
+if st.session_state.get(MIX):
+    idle_shares, idle_label = st.session_state[MIX], "ring = your last analysis"
+else:
+    demo = tickets()["sentiment"].value_counts(normalize=True)
+    idle_shares, idle_label = {k: float(demo.get(k, 0)) for k in ui.SENTIMENT_ORDER}, "ring = demo ticket mix"
+
+if not run:
+    _show_core(idle_shares, "idle", "analyse_core", idle_label)
+else:
     lines = [l.strip()[:rt.max_chars] for l in text.splitlines() if l.strip()][:20]
     if not lines:
+        _show_core(idle_shares, "idle", "analyse_core", idle_label)
         st.warning("Please enter some text.", icon=":material/edit:")
         st.stop()
-    with st.spinner("Analysing…"):
-        eng = engine()
-        res = eng.analyze(lines)
+    # The core enters its analysis state while the engine actually runs. VADER scores in milliseconds, so the state
+    # is held for at least 0.8 s to be perceptible; with RoBERTa the real scoring time dominates.
+    _show_core(idle_shares, "analysing", "analyse_core_busy", f"analysing {len(lines)} message(s)…")
+    t0 = time.perf_counter()
+    eng = engine()
+    res = eng.analyze(lines)
+    elapsed = time.perf_counter() - t0
+    time.sleep(max(0.0, 0.8 - elapsed))
+    mix = {k: sum(r.category == k for r in res) / len(res) for k in ui.SENTIMENT_ORDER}
+    st.session_state[MIX] = mix
+    _show_core(mix, "idle", "analyse_core", f"ring = your {len(res)} message(s)")
     # VADER returns pseudo-probabilities (a fixed transform of its lexicon score), not calibrated probabilities.
     lexicon = "vader" in eng.model_name.lower()
 
-    if len(res) > 1:
-        counts = {c: sum(r.category == c for r in res) for c in ui.SENTIMENT_ORDER}
-        with ui.card("summary", f"Summary of {len(res)} messages"):
-            st.markdown("  ".join(f"{ui.sentiment_badge(c)} **{n}**" for c, n in counts.items() if n))
+    counts = {c: sum(r.category == c for r in res) for c in ui.SENTIMENT_ORDER}
+    st.html('<div class="lab-readouts" style="margin:16px 0 6px 0">' + "".join(
+        f'<div class="lab-readout{" alert" if c == "highly_unsatisfied" and counts[c] else ""}">'
+        f'<div class="k">{ui.esc(ui.pretty(c))}</div><div class="v">{counts[c]}</div>'
+        f'<div class="c">of {len(res)} message(s)</div></div>' for c in ui.SENTIMENT_ORDER) + "</div>")
+    st.caption(f"Scored in {elapsed * 1000:.0f} ms with {eng.model_name}.")
 
-    for i, r in enumerate(res, start=1):
-        with ui.card(f"result-{i}"):
-            head = st.columns([3, 1], vertical_alignment="center")
-            head[0].markdown(f"**Message {i}** · {ui.sentiment_badge(r.category)}")
-            head[1].caption(f"lexicon score {r.confidence:.2f}" if lexicon else f"confidence {r.confidence:.2f}")
-            st.text(r.text)   # visitor input is shown as plain text, never rendered as markdown/HTML
-            st.caption("Lexicon scores (pseudo-probabilities, not calibrated)" if lexicon else "Model probabilities")
-            ui.prob_bar(r.p_negative, r.p_neutral, r.p_positive)
-            st.caption("Why this label")
-            why = ([f"The VADER lexicon rates this text **{ui.pretty(r.model_label)}** (compound score rule, ±0.05)."]
-                   if lexicon else
-                   [f"The model's most likely class is **{ui.pretty(r.model_label)}** ({r.confidence:.2f})."])
-            if r.model_label != "negative":
-                why.append("Dissatisfaction signals are only checked when the model predicts negative.")
-            elif r.category == "highly_unsatisfied":
-                why.append(f"**{r.dissatisfaction_score}** signals fired (at least {eng.min_signals} needed), so it "
-                           "was escalated to **Highly unsatisfied**.")
-            else:
-                why.append(f"**{r.dissatisfaction_score}** signal{'s' if r.dissatisfaction_score != 1 else ''} fired; "
-                           f"{eng.min_signals} are needed to escalate, so it stays **Negative**.")
-            ui.insights(why)
-            if r.reasons:
-                st.markdown(ui.signal_chips(r.reasons))
+    for row_start in range(0, len(res), 2):
+        cols = st.columns(2, gap="medium")
+        for col, (i, r) in zip(cols, list(enumerate(res, start=1))[row_start:row_start + 2]):
+            with ui.card(f"result-{i}", container=col):
+                head = st.columns([3, 2], vertical_alignment="center")
+                head[0].markdown(f"**MESSAGE {i:02d}** · {ui.sentiment_badge(r.category)}")
+                head[1].caption(f"lexicon score {r.confidence:.2f}" if lexicon else f"confidence {r.confidence:.2f}")
+                st.text(r.text)   # visitor input is shown as plain text, never rendered as markdown/HTML
+                st.caption("Lexicon scores (pseudo-probabilities, not calibrated)" if lexicon else "Model probabilities")
+                ui.prob_bar(r.p_negative, r.p_neutral, r.p_positive)
+                st.caption("Why this label")
+                why = ([f"The VADER lexicon rates this text **{ui.pretty(r.model_label)}** (compound score rule, ±0.05)."]
+                       if lexicon else
+                       [f"The model's most likely class is **{ui.pretty(r.model_label)}** ({r.confidence:.2f})."])
+                if r.model_label != "negative":
+                    why.append("Dissatisfaction signals are only checked when the model predicts negative.")
+                elif r.category == "highly_unsatisfied":
+                    why.append(f"**{r.dissatisfaction_score}** signals fired (at least {eng.min_signals} needed), so "
+                               "it was escalated to **Highly unsatisfied**.")
+                else:
+                    why.append(f"**{r.dissatisfaction_score}** signal{'s' if r.dissatisfaction_score != 1 else ''} "
+                               f"fired; {eng.min_signals} are needed to escalate, so it stays **Negative**.")
+                ui.insights(why)
+                if r.reasons:
+                    st.markdown(ui.signal_chips(r.reasons))
     st.caption(f"Analysed with {eng.model_name} · {RULE_VERSION}. Predictions are not human-verified.")
