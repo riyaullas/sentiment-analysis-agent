@@ -43,7 +43,24 @@
 - About 230 MB of memory after visiting every page.
 - **Not verified:** a real Community Cloud build (Linux, its own uv run). Check the build log on first deploy.
 
-**Updating:** push to `main`. Community Cloud redeploys automatically.
+**Updating:** push to `main`. Community Cloud pulls the new code automatically, but **reboot the app after every deployment that changes Python code** (see below).
+
+**Reboot app after deployment.**
+- **Why it is needed.**
+  - `.streamlit/config.toml` sets `fileWatcherType = "none"`, so the running server never reloads a module it has already imported.
+  - After a push, Community Cloud updates the files on disk without restarting the Python process. Pages and the entry script are read fresh on each run, but shared modules stay in memory at their old version. These include `app/common.py`, `app/ui.py` and everything under `src/sentiment_agent/`.
+  - New code can then call something the stale module doesn't have, and the whole app fails.
+  - This happened on 2026-12-05. After `a98bd73` was pushed, every page showed `ImportError` at `from common import runtime, warm_up_grouping` until the app was rebooted.
+  - Changes to Markdown or other files the app doesn't import don't need a reboot, but rebooting is harmless.
+- **How to reboot.**
+  1. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns the app.
+  2. Find the app (`sentimentanalysisagent`), open its **⋮** menu and choose **Reboot app**. Alternatively, open the app, choose **Manage app** in the lower right, then **⋮ → Reboot app**.
+  3. Wait about a minute. The process restarts and imports every module fresh from the latest commit on `main`.
+- **How to verify the latest deployment is running.**
+  1. `git rev-parse origin/main` shows the commit you expect.
+  2. Open the public URL and check that a change only that commit contains is visible, for example new text on the About page. The app has no version-hash display, so this is the check.
+  3. Run the browser smoke test (below) against the public URL. It must end with `"all_ok": true` and 0 exceptions on all nine pages. An `ImportError` or `AttributeError` on every page means the reboot did not happen.
+  4. If the app still shows an error after a reboot, check the logs under **Manage app**. To roll back, push a revert commit to `main` (never force-push) and reboot again.
 
 **Browser smoke test.** Run it against a local app or the deployed URL:
 ```
@@ -168,7 +185,7 @@ Then confirm on GitHub that no `data/`, `*.csv`, `*.parquet` or `.env` files are
 - [ ] `pip-audit` reports no known vulnerabilities (verified on 2026-12-01; re-run before release).
 
 ## 7. Updating the site
-Push to `main` and Render redeploys automatically (`autoDeploy: true`). To refresh the data:
+Push to `main` and Render redeploys automatically (`autoDeploy: true`). Render starts a new process for each deploy, so no reboot is needed there. On Community Cloud a reboot is needed (see "Reboot app after deployment" in section A). To refresh the data:
 1. Run the pipeline locally.
 2. Run `python -m sentiment_agent export-public`.
 3. Commit `app_data/` and push.

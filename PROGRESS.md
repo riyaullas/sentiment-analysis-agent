@@ -454,3 +454,19 @@ Branch `feature/phase5-honest-analytics`, not merged or deployed. No prediction,
   - Typical path (Overview, then Recurring): 8.6–10.8 s → 1.6–5.0 s in the same-day A/B.
   - Opening Recurring directly as the first page is unchanged.
 - **Tests:** 150 passed (53 new).
+
+## 2026-12-05: Phase 5 groups 1–2 deployed to production
+- `feature/phase5-honest-analytics` fast-forwarded into `main` at `a98bd73` and pushed.
+- **Incident:** after the push, every page showed `ImportError` (`from common import runtime, warm_up_grouping`).
+  - The cause: Community Cloud updated the files but kept the old `common.py` and `queries.py` loaded in memory, because `fileWatcherType = "none"`.
+  - Fixed by **Reboot app** in the Community Cloud dashboard. No code change was needed.
+  - `docs/DEPLOYMENT.md` now requires a reboot after every deployment that changes Python code, and explains how to verify.
+- **Production verification after the reboot:**
+  - Smoke test: 9/9 pages, 0 exceptions, `all_ok: true`.
+  - Feature checks:
+    - ITSM order: the queue is P1 → P2 → P3, and the Explorer lists P1 first.
+    - SLA order: breached first, then the longest overdue.
+    - Recurring: 16 groups, each with a most representative ticket.
+    - No feedback: 113 tickets labelled as such, and the 887 denominator is shown.
+    - The review example stays Positive with "Needs review".
+    - Evaluation is still pending.

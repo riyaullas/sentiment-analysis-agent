@@ -172,3 +172,24 @@ So the **hosted page as a whole does make third-party requests**. Only the app's
 - `reports/verification/screens/local/`: the local run.
 
 The local run against the same commit also passes fully, with 0 cross-origin requests.
+
+### Phase 5 deployment (2026-12-05, `a98bd73`)
+- **Deployment incident:** the first load after the push failed on every page with `ImportError`. The server had kept the old `common.py` in memory (`fileWatcherType = "none"`). A **Reboot app** fixed it with no code change. The procedure is in `docs/DEPLOYMENT.md` ("Reboot app after deployment").
+- **After the reboot,** `scripts/smoke_e2e.py` against the public URL gave:
+  - 9/9 pages ok and 0 exceptions;
+  - first load 15.2 s;
+  - explorer search and the theme switch and persistence passed;
+  - no overflow at 375 px;
+  - 0 cross-origin requests from the app's code;
+  - evaluation pending;
+  - `all_ok: true`.
+- **Console errors:** 17 × 404 and 1 × 403 from the platform wrapper. Earlier production runs showed the same pattern (16–17 × 404 and 1 × 403).
+- **Feature checks** (read from the dataframes' accessible tables, visible rows only):
+  - tracker rows are in follow-up order (P1 108 d over, P1 67 d over, P1 33 d over, P2 126 d over);
+  - queue ranks are non-decreasing;
+  - Explorer "ITSM priority (P1 first)" lists P1 first;
+  - "Customer dissatisfaction" lists Highly unsatisfied first;
+  - the Explorer default is still "Newest first";
+  - the "No customer feedback" filter shows 113 tickets;
+  - Recurring shows 16 groups with a most representative ticket;
+  - "This is my third complaint. Resolve ASAP." shows Positive with "Needs review".
