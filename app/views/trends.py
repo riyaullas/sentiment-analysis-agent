@@ -47,6 +47,11 @@ view = df[(df["opened_at"].dt.date >= start) & (df["opened_at"].dt.date <= end)]
 if view.empty:
     ui.empty_state("trends", "No tickets in this period", "Choose a wider date range.", icon=":material/event_busy:")
     st.stop()
+if not view["has_feedback"].any():   # shares need tickets with a customer comment as their denominator
+    ui.empty_state("trends-nofeedback", "No customer comments in this period",
+                   f"{len(view):,} ticket(s) were opened, but none has a customer comment, so there is no customer "
+                   "sentiment to chart. Choose a wider date range.", icon=":material/comments_disabled:")
+    st.stop()
 
 if grain == "Weekly":
     series = Q.weekly_trend(view).rename(columns={"week": "period"})
@@ -64,7 +69,7 @@ ui.kpi_row([
      "context": f"{view['is_dissatisfied'].mean():.0%} of {int(view['has_feedback'].sum()):,} with feedback "
                 f"dissatisfied", "tone": "accent"},
     {"label": "Anomalous weeks", "value": f"{len(an)}", "context": "robust z-score > 2", "tone": "negative",
-     "help": "Weeks whose count of dissatisfied tickets is more than 2 robust standard deviations above the median "
+     "help": "Weeks whose count of dissatisfied customer comments is more than 2 robust standard deviations above the median "
              "week of the whole period."},
     {"label": f"Highest {period_label.lower()}ly share", "value": f"{peak['dissatisfied_share']:.0%}",
      "context": f"{peak['period']:{fmt}}", "tone": "highly"},
@@ -111,7 +116,8 @@ ui.chart_card("mix", "Sentiment mix over time", "Each point in time adds up to 1
               container=b)
 
 # ---------------------------------------------------------------- anomaly explanations
-ui.section("Unusual weeks", "What stood out in each anomalous week, compared with the whole period. Descriptive only.")
+ui.section("Unusual weeks", "What stood out in each anomalous week, compared with the whole period. Descriptive only. "
+           "The demo data contains three designed incident waves, with more dissatisfied comments built in.")
 if an.empty:
     st.success("No anomalous weeks in this period (robust z > 2).", icon=":material/check_circle:")
 else:
@@ -123,7 +129,7 @@ else:
         with ui.card(f"anomaly-{w['week']:%Y%m%d}", f"Week of {w['week']:%d %b %Y}",
                      f"Robust z-score {w['robust_z']:.1f}", container=col):
             ui.insights([f"**{int(w['dissatisfied'])}** of {int(w['total'])} tickets with feedback dissatisfied "
-                         f"(**{w['dissatisfied_share']:.0%}**, period average "
+                         f"(**{w['dissatisfied_share']:.0%}**; all weeks together: "
                          f"{df['is_dissatisfied'].mean():.0%}).",
                          f"**{name}** made up **{part:.0%}** of that week's tickets (usually {usual.get(name, 0):.0%}).",
                          f"Volume was {int(w['all_tickets'])} tickets, against a median week of "

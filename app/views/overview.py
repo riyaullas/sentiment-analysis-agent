@@ -55,7 +55,7 @@ with left:
         f'<div class="lab-readout"><div class="k">Dissatisfied</div><div class="v">{k["dissatisfied_share"]:.0%}</div>'
         f'<div class="c">of {k["with_feedback"]:,} with feedback</div></div>'
         f'<div class="lab-readout"><div class="k">SLA breached</div><div class="v">{k["sla_breach_rate"]:.0%}</div>'
-        f'<div class="c">{int(df["sla_breached"].sum()):,} tickets</div></div>'
+        f'<div class="c">{int(df["sla_breached"].sum()):,} of {k["tickets"]:,} tickets</div></div>'
         f'<div class="lab-readout alert"><div class="k">Needs attention</div><div class="v">{open_hu:,}</div>'
         '<div class="c">open · highly unsat.</div></div></div>')
 with right:
@@ -113,11 +113,14 @@ with b:
                  ("Still open", f"{int(sub['is_open'].sum()):,}"),
                  ("SLA breached", f"{sub['sla_breached'].mean():.0%}" if len(sub) else "—"),
                  ("Most tickets", f"{top_cat.index[0]} ({top_cat.iloc[0]})" if len(top_cat) else "—"),
-                 ("Highest rate", f"{cat_share.index[0]} ({cat_share.iloc[0]:.0%} of its tickets)" if len(cat_share) else "—"),
+                 ("Highest rate", f"{cat_share.index[0]} ({cat_share.iloc[0]:.0%} of its tickets with feedback)" if len(cat_share) else "—"),
                  ("Top signal", ui.SIGNAL_NAMES.get(reasons.index[0], reasons.index[0]) if len(reasons) else
                   "none (signals are checked on negative texts only)")]
         st.html(f'<div class="lab-big">{len(sub):,}<small>TICKETS</small></div>'
-                '<dl class="lab-dl">' + "".join(f"<dt>{ui.esc(x)}</dt><dd>{ui.esc(y)}</dd>" for x, y in pairs) + "</dl>")
+                '<dl class="lab-dl">' + "".join(f"<dt>{ui.esc(x)}</dt><dd>{ui.esc(y)}</dd>" for x, y in pairs) + "</dl>"
+                '<p class="lab-note">Open and SLA figures describe synthetic tickets. The generator makes '
+                'dissatisfied comments likelier after SLA breaches and reopens, so differences between sentiments '
+                'in these figures are built into the demo data.</p>')
 
 # ---------------------------------------------------------------- weekly volume with anomaly beacons + matrix
 c, d = st.columns([3, 2], gap="medium")
@@ -159,7 +162,7 @@ with d:
         fig.update_xaxes(tickangle=0, side="bottom")
         st.plotly_chart(fig, key="lab_matrix", config=CONFIG, width="stretch")
         st.html('<p class="lab-note">Share of tickets with customer feedback. Blank cells have fewer than 10 such '
-                'tickets, so no rate is shown. Teams are not shown separately: in this '
+                'tickets, so no rate is shown. Higher shares on P1–P2 are built into the synthetic data. Teams are not shown separately: in this '
                 'demo data each category is handled by exactly one team.</p>')
 
 # ---------------------------------------------------------------- findings

@@ -430,3 +430,10 @@
   - **Synthetic-data honesty.** The SLA and reopen findings say the association is built into the generator. Median resolution is reported with the count of open tickets it excludes. Open-ticket ages are explained as a generator artefact.
   - **Needs review.** Text signals are checked on every message. When the model is not negative but at least 2 signals fire, the message is flagged for a person; the label is never changed. Shown on Analyse text, in the case file and as a tracker option (0 demo comments qualify).
 - **Tests:** 92 passed (8 new; 3 updated for the new `no_feedback` contract). The local smoke test passes: 9/9 pages, 0 exceptions, 0 external requests, no overflow at 375 px, theme persists.
+- **Group 1 completion pass:**
+  - Fixed a Trends crash on periods with no customer comments (introduced by the new denominator; now an explanatory empty state).
+  - Made the remaining dissatisfaction labels say "with feedback".
+  - Added synthetic-data disclosures where SLA, reopen and age figures appear (Overview inspect panel and matrix, tracker queue, Recurring reopened column, Trends waves).
+  - Tracker rows show "needs review" beside the unchanged sentiment.
+  - Tests: 97 passed (5 new: Trends empty-state regression, Analyse review flag, stored sentiment unchanged by the flag, monthly share without feedback, end-to-end review flag).
+  - Local smoke test: 9/9 pages, 0 exceptions, 0 external requests, no overflow, theme persists, evaluation pending.

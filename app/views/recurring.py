@@ -15,8 +15,8 @@ with st.expander("How the groups are made, and what they are not", icon=":materi
                 "A group is a **lead for investigation, not a verified root cause**: the keywords describe what the "
                 "tickets have in common, and a problem manager must confirm the cause.  \n"
                 "**Flags:** *High volume* means the group is in the top quarter by size. *High dissatisfaction* "
-                "means a dissatisfied share at least 10 points above all tickets (shares count tickets with a customer "
-                "comment only). *Sharp peak* means at least 40% "
+                "means a dissatisfied share at least 10 points above all tickets with a customer comment (shares count "
+                "tickets with a comment only; the others have no customer sentiment). *Sharp peak* means at least 40% "
                 "of the group's tickets arrived in a single week.")
     n = st.slider("Number of groups (advanced)", 6, 20, 12,
                   help="More groups give narrower, smaller themes; fewer give broader ones.")
@@ -102,7 +102,7 @@ with m:
         st.plotly_chart(fig, key="rec_map", on_select=_on_map, selection_mode="points", width="stretch",
                         config=ui.CHART_CONFIG)
         st.html(f'<p class="lab-note">Square size = tickets. Dotted lines are the flag thresholds: {PEAK_FLAG:.0%} '
-                f'of a group in one week, and a dissatisfied share 10 points above all tickets ({DIS_FLAG:.0%}). '
+                f'of a group in one week, and a dissatisfied share 10 points above all tickets with feedback ({DIS_FLAG:.0%}). '
                 'Positions come from the TF-IDF groups; they suggest, not prove, a shared cause.</p>')
 with leads:
     st.html('<div class="lab-label"><span><b>[LEADS]</b>Worth a look</span>'
@@ -112,7 +112,8 @@ with leads:
         with ui.card(f"lead-{int(r['cluster'])}", f"#{int(r['cluster'])} · {r['top_terms'].split(',')[0].strip()}",
                      r["top_terms"]):
             st.markdown(" ".join(r["flags"]) or ":gray-badge[No flags]")
-            ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%}"),
+            ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%} of {int(r['with_feedback']):,} with feedback"
+                             if r["with_feedback"] else "— (no customer comments)"),
                             ("Peak week", f"{pd.to_datetime(r['peak_week']):%d %b %Y} ({int(r['peak_week_tickets'])})"),
                             ("Typical ticket", r["typical"])])
 
@@ -134,7 +135,9 @@ with ui.card("all", "All groups", "Sorted by size. The bar shows the share of ea
                      "Dissatisfied": st.column_config.ProgressColumn(format="%d%%", min_value=0, max_value=100,
                                                                      width=120),
                      "Highly unsatisfied": st.column_config.NumberColumn(width=135),
-                     "Reopened": st.column_config.NumberColumn(width=85),
+                     "Reopened": st.column_config.NumberColumn(width=85, help="Tickets reopened at least once. "
+                                                               "Reopens are synthetic and linked to dissatisfied "
+                                                               "comments by the generator."),
                      "Peak week": st.column_config.DateColumn(format="DD MMM YYYY", width=110),
                      "Flags": st.column_config.TextColumn(width=240),
                  })

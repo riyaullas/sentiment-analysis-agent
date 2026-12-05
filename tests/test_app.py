@@ -149,3 +149,31 @@ def test_analyse_page_states_which_model_runs():
         assert "dashboard's stored predictions come from RoBERTa" in captions
         assert "agreement between two models, not accuracy" in captions
         assert "demo ticket comments" in captions and "real customer tweets" in captions
+
+
+def test_trends_period_without_customer_comments_shows_empty_state():
+    """Regression (Phase 5): a period whose tickets all lack a customer comment has no share to chart; it must show
+    an explanation instead of crashing (idxmax on an all-NaN share)."""
+    from datetime import date
+
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/trends.py").run()
+    assert not at.exception
+    at.session_state["trend_period"] = (date(2026, 8, 1), date(2026, 8, 1))   # 1 ticket, no comment, in demo.db
+    at.run()
+    assert not at.exception, at.exception
+    assert any("No customer comments in this period" in m.value for m in at.markdown)
+
+
+def test_analyse_flags_needs_review_without_changing_the_label():
+    """Audit S1: VADER rates this positive. The page keeps the label and flags the disagreement for review."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/analyse.py").run()
+    at.text_area[0].input("This is my third complaint. Resolve ASAP.")
+    next(b for b in at.button if b.label == "Analyse").click().run()
+    assert not at.exception
+    md = " ".join(m.value for m in at.markdown)
+    assert ":green-badge[Positive]" in md and "Needs review" in md
+    assert "Highly unsatisfied" not in md.replace("Highly unsatisfied]", "")  # no forced escalation

@@ -46,8 +46,9 @@ with rail:
     with st.container(key="lab-panel-attn-queue"):
         st.html('<div class="lab-label"><span><b>[ATTN]</b>Queue</span>'
                 f'<span class="lab-meta">{len(queue)} open</span></div>'
-                '<p class="lab-note" style="margin-bottom:8px">Open tickets whose latest feedback is highly '
-                'unsatisfied, most signals first. Select one to open its case.</p>')
+                '<p class="lab-note" style="margin-bottom:8px">Open tickets whose customer comment is highly '
+                'unsatisfied, most signals first. Select one to open its case. Ages count from the newest demo '
+                'ticket; the generator leaves some tickets open at random, so ages of months are a demo artefact.</p>')
         for _, t in queue.head(12).iterrows():
             age = (newest - t["opened_at"]).days
             st.button(f"{t['number']} · {age}d · {t['assignment_group']}", key=f"q-{t['number']}",
@@ -108,7 +109,7 @@ with work:
     else:
         table = pd.DataFrame({
             "Ticket": view["number"], "Opened": view["opened_at"], "Priority": view["priority"],
-            "State": view["state"], "Team": view["assignment_group"], "Sentiment": view["sentiment"].map(ui.pretty),
+            "State": view["state"], "Team": view["assignment_group"], "Sentiment": view["sentiment"].map(ui.pretty) + view["needs_review"].map({True: " · needs review", False: ""}),
             "Signals": view["dissatisfaction_score"].astype(int),
             "Customer comment": view["customer_comment"].fillna("—"),
         })

@@ -270,3 +270,10 @@ Each step is a separate milestone with tests. Nothing is started until you appro
   - The audit example now shows "Positive · Needs review" with escalation and urgency.
   - The engine, the rules (v1.1) and all stored predictions are unchanged. On the demo comments the flag fires on 0 tickets, so the tracker option is shown but disabled.
 - **Tests:** 84 → 92, all passing. Local smoke test passes.
+
+**Group 1 completion pass** (same branch):
+- **Bug found and fixed:** Trends crashed (`ValueError: Encountered all NA values`) for a period whose tickets all lack a customer comment, for example 1 Aug or 3 Oct alone. This was introduced by the feedback-only denominator. Trends now shows "No customer comments in this period", and `monthly_trend` returns NaN instead of dividing by zero.
+- **Remaining labels made consistent:** the Overview inspect panel ("of its tickets with feedback"), the Recurring flag thresholds and lead cards ("N% of n with feedback"), the Trends anomaly cards and help, and the tracker queue note ("customer comment", not "latest feedback").
+- **Disclosures added where the metrics appear:** the Overview inspect panel (open and SLA figures), the Overview matrix (P1–P2 effect built in), the Overview SLA readout denominator, the tracker queue (ticket ages), the Recurring "Reopened" column, and the Trends incident waves.
+- **Needs review:** tracker rows show "· needs review" beside the unchanged sentiment. Tests prove that flagged and unflagged rows keep their stored category, both on `demo.db` and end-to-end (ingest → score → load).
+- **Tests:** 92 → 97, all passing. The local smoke test passes.

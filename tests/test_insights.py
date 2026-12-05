@@ -108,3 +108,20 @@ def test_built_in_associations_are_disclosed(df):
     assert items
     for i in items:
         assert i.get("built_in") and "built into the synthetic data" in i["text"].lower()
+
+
+def test_review_flag_never_changes_stored_sentiment(df):
+    """needs_review is computed beside the prediction: for every ticket with feedback the sentiment shown is the
+    stored category from the database, flagged or not."""
+    raw = Database(DEMO).query("SELECT number, sentiment, sentiment_field FROM ticket_sentiment").set_index("number")
+    fb = df[df["has_feedback"]].set_index("number")
+    assert (fb["sentiment"] == raw.loc[fb.index, "sentiment"]).all()
+    assert not df.loc[~df["has_feedback"], "needs_review"].any()      # no comment, nothing to review
+    assert (df["needs_review"] == df["review_signals"].ne("")).all()
+
+
+def test_monthly_share_is_nan_not_an_error_without_feedback(df):
+    one = df[df["opened_at"].dt.date == pd.Timestamp("2026-08-01").date()]
+    assert len(one) and not one["has_feedback"].any()
+    m = I.monthly_trend(one)
+    assert m["total"].iat[0] == 0 and m["all_tickets"].iat[0] == len(one) and pd.isna(m["dissatisfied_share"].iat[0])

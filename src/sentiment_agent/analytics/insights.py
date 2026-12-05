@@ -40,7 +40,7 @@ def monthly_trend(df: pd.DataFrame) -> pd.DataFrame:
     w = counts.reindex(columns=Q.SENTIMENT_ORDER, fill_value=0)
     w["total"] = w.sum(axis=1)                     # tickets with feedback: the share's denominator
     w["all_tickets"] = counts.sum(axis=1)
-    w["dissatisfied_share"] = (w["negative"] + w["highly_unsatisfied"]) / w["total"]
+    w["dissatisfied_share"] = (w["negative"] + w["highly_unsatisfied"]) / w["total"].replace(0, float("nan"))
     return w.reset_index()
 
 

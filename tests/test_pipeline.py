@@ -81,3 +81,22 @@ def test_backend_falls_back_when_transformer_libraries_are_missing():
     from sentiment_agent.runtime import choose_backend
     b, note = choose_backend("transformer", None, 1024, libs_available=False)
     assert b == "vader" and "transformer libraries" in note
+
+
+def test_review_flag_end_to_end_keeps_the_model_category(tmp_settings, fake_backend):
+    """A customer comment the model reads as neutral but that carries escalation + urgency signals is flagged for
+    review after ingest + scoring, while its stored and displayed category stays neutral."""
+    generate_to_csv(tmp_settings)
+    ingest_tickets(tmp_settings)
+    db = Database(tmp_settings.path("database"))
+    with db.connect() as conn:
+        number = conn.execute("SELECT number FROM tickets WHERE customer_comment IS NOT NULL LIMIT 1").fetchone()[0]
+        conn.execute("UPDATE tickets SET customer_comment=? WHERE number=?",
+                     ("This is my third complaint. Resolve ASAP.", number))
+    score(tmp_settings, target="tickets", engine=SentimentEngine(tmp_settings, backend=fake_backend))
+    df = Q.load_ticket_sentiment(db).set_index("number")
+    row = df.loc[number]
+    stored = db.query("SELECT category FROM latest_predictions WHERE item_id=? AND field='customer_comment'",
+                      (number,))["category"].iat[0]
+    assert stored == "neutral" and row["sentiment"] == "neutral"
+    assert row["needs_review"] and {"escalation", "urgency"} <= set(row["review_signals"].split(","))
