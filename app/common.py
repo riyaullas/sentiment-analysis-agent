@@ -20,10 +20,34 @@ def tickets() -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner=False, ttl=600)
-def clusters(n: int):
+def clusters(n: int | None):
+    """Issue groups; n=None picks the most stable grouping automatically."""
     df = tickets()
     summary, labels = Q.recurring_issues(df, n_clusters=n)
     return summary, labels
+
+
+_WARMED = False
+
+
+def warm_up_grouping() -> None:
+    """Import the grouping libraries (scikit-learn TF-IDF, SciPy clustering) in a background thread, once per server
+    process. Profiling showed these imports, not the clustering, are most of the Recurring issues first-visit time;
+    doing them while the visitor reads another page removes that wait. Results are unchanged: it only imports."""
+    global _WARMED
+    if _WARMED:
+        return
+    _WARMED = True
+    import threading
+
+    def _imports() -> None:
+        try:
+            import scipy.cluster.hierarchy  # noqa: F401
+            import sklearn.feature_extraction.text  # noqa: F401
+        except Exception:  # noqa: BLE001 - a failed warm-up only means the page imports them itself
+            pass
+
+    threading.Thread(target=_imports, name="sa-warm-grouping", daemon=True).start()
 
 
 @st.cache_resource(show_spinner="Loading the sentiment model…")

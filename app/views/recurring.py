@@ -11,16 +11,21 @@ ui.page_header("Recurring issues",
                source="synthetic", display="Issue|intelligence")
 df = tickets()
 with st.expander("How the groups are made, and what they are not", icon=":material/help:"):
-    st.markdown("Tickets are grouped by the similarity of their summary and description (TF-IDF + k-means). "
+    st.markdown("Tickets are grouped by the similarity of their summary and description: TF-IDF word weights "
+                "(spelling variants such as *Wi-Fi/wifi* or *log in/login* merged), then average-linkage clustering "
+                "on cosine distance. **Auto** cuts where the number of groups stays the same over the widest range "
+                "of similarity thresholds, so groups reflect real gaps in the wording rather than a fixed count. "
+                "The result is deterministic: the same tickets always give the same numbered groups (largest = #1). "
                 "A group is a **lead for investigation, not a verified root cause**: the keywords describe what the "
                 "tickets have in common, and a problem manager must confirm the cause.  \n"
                 "**Flags:** *High volume* means the group is in the top quarter by size. *High dissatisfaction* "
                 "means a dissatisfied share at least 10 points above all tickets with a customer comment (shares count "
                 "tickets with a comment only; the others have no customer sentiment). *Sharp peak* means at least 40% "
                 "of the group's tickets arrived in a single week.")
-    n = st.slider("Number of groups (advanced)", 6, 20, 12,
-                  help="More groups give narrower, smaller themes; fewer give broader ones.")
-summary, labels = clusters(n)
+    n = st.select_slider("Number of groups (advanced)", ["Auto"] + list(range(6, 31)), value="Auto",
+                         help="Auto finds the most stable grouping. A fixed number gives narrower (more) or broader "
+                              "(fewer) themes.")
+summary, labels = clusters(None if n == "Auto" else int(n))
 overall = float(df["is_dissatisfied"].mean())
 s = summary.copy()
 s["peak_share"] = s["peak_week_tickets"] / s["tickets"]
@@ -40,10 +45,8 @@ def flags(r) -> list[str]:
 
 s["flags"] = s.apply(flags, axis=1)
 s["n_flags"] = s["flags"].map(len)
-# Representative example: the most common summary in the group (the first ticket can be an outlier).
-by_cluster = df.assign(cluster=labels.values)
-typical = by_cluster.groupby("cluster")["short_description"].agg(lambda x: x.value_counts().index[0])
-s["typical"] = s["cluster"].map(typical)
+# Representative example: the ticket closest to the group's centre (computed with the grouping).
+s["typical"] = s["example"] + " (" + s["example_number"] + ")"
 largest = s.sort_values("tickets", ascending=False).iloc[0]
 worst = s.sort_values("dissatisfied_share", ascending=False).iloc[0]
 ui.kpi_row([
@@ -115,7 +118,7 @@ with leads:
             ui.detail_list([("Tickets", f"{int(r['tickets']):,}"), ("Dissatisfied", f"{r['dissatisfied_share']:.0%} of {int(r['with_feedback']):,} with feedback"
                              if r["with_feedback"] else "— (no customer comments)"),
                             ("Peak week", f"{pd.to_datetime(r['peak_week']):%d %b %Y} ({int(r['peak_week_tickets'])})"),
-                            ("Typical ticket", r["typical"])])
+                            ("Most representative", r["typical"])])
 
 # ---------------------------------------------------------------- all groups
 table = pd.DataFrame({

@@ -97,6 +97,24 @@ def test_explorer_search_filters_and_clear_resets():
     assert any(m.value.startswith("**1,000** of 1,000 tickets") for m in at.markdown)
 
 
+def test_explorer_and_tracker_sort_by_itsm_priority():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/explorer.py").run()
+    box = at.selectbox(key="ex_sort")
+    assert box.value == "Newest first"                      # unchanged default
+    first = at.dataframe[0].value
+    assert first["Opened"].is_monotonic_decreasing
+    box.select("ITSM priority (P1 first)").run()
+    assert not at.exception
+    prio = at.dataframe[0].value["ITSM priority"].str[0].astype(int)
+    assert prio.is_monotonic_increasing and prio.iat[0] == 1
+
+    at.switch_page("views/tracker.py").run()
+    assert not at.exception
+    assert next(s for s in at.selectbox if s.label == "Sort by").value == "Follow-up order"
+
+
 def test_evaluation_page_shows_metrics_only_when_a_report_exists(tmp_path, monkeypatch):
     """Renders the results layout from an ARTIFICIAL report in a temp folder (never shipped, never real data)."""
     import json

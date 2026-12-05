@@ -7,7 +7,7 @@ deployable web application: Streamlit, SQLite, Docker and Render, with support f
   - A pretrained transformer (`cardiffnlp/twitter-roberta-base-sentiment-latest`, used as-is, not fine-tuned) gives the first three.
   - A transparent rule layer marks *highly unsatisfied* and explains why.
 - **ITSM workflow:** 1,000 synthetic ServiceNow-style incidents go through ingestion → scoring → SQLite → dashboard.
-- **Analytics:** sentiment distribution, a dissatisfaction tracker, recurring-issue clustering (TF-IDF + k-means), weekly trends with anomaly flags, and SLA/reopen comparisons.
+- **Analytics:** sentiment distribution, a dissatisfaction tracker, recurring-issue grouping (TF-IDF + average-linkage hierarchical clustering, deterministic), weekly trends with anomaly flags, and SLA/reopen comparisons.
 - **Real-data research:** the model is applied to a random sample of real customer tweets (TWCS, Kaggle).
 - **Evaluation:** a blinded human-annotation workflow, Cohen's κ, and metrics reported separately for representative and enriched subsets.
 

@@ -277,3 +277,45 @@ Each step is a separate milestone with tests. Nothing is started until you appro
 - **Disclosures added where the metrics appear:** the Overview inspect panel (open and SLA figures), the Overview matrix (P1–P2 effect built in), the Overview SLA readout denominator, the tracker queue (ticket ages), the Recurring "Reopened" column, and the Trends incident waves.
 - **Needs review:** tracker rows show "· needs review" beside the unchanged sentiment. Tests prove that flagged and unflagged rows keep their stored category, both on `demo.db` and end-to-end (ingest → score → load).
 - **Tests:** 92 → 97, all passing. The local smoke test passes.
+
+**Group 2 (P1, core intelligence; no prediction, model, rule or dataset changes): implemented** on the same branch, not merged.
+- **T1 / R6: ITSM priority ordering.**
+  - New in `analytics/queries.py`:
+    - `priority_rank` reads the ticket's priority field. If that field is unreadable, it uses the standard impact x urgency matrix; when neither is known it returns 9, which sorts last.
+    - `add_itsm_fields` computes the SLA due time and the hours past it. Open tickets are measured at the newest timestamp in the data, because the demo data is historical. Resolved tickets are measured at resolution. On `demo.db` the computed overdue sign agrees with the generator's `sla_breached` flag on all 1,000 tickets.
+    - `sort_tickets` is one sort used by both pages. It is stable (mergesort) and always breaks final ties by ticket number.
+  - **Follow-up order** (the tracker default, and the attention queue) sorts by: open → ITSM priority (P1 first) → SLA breached → hours past SLA → sentiment severity → signals → ticket number. Customer dissatisfaction only breaks remaining ties, so a calm P1 outage now comes before a shouting P5 request.
+  - **Customer dissatisfaction** is a separate, explicit sort mode. The tracker, the Ticket Explorer and About explain the difference between the two.
+  - The Ticket Explorer gained the same sort selector. Its default stays "Newest first", so existing behaviour is unchanged.
+  - Tracker rows show `P1`–`P5` and an SLA column ("Breached · 3 d over" / "Within · 5 h left").
+- **R-1, R-2, R-3 / R7: recurring issues v2** (`tfidf-average-linkage-v2`).
+  - Text: the summary is counted twice. Only spelling variants are merged (Wi-Fi/wifi, log in/sign in → login, e-mail → email, inflections of drop, disconnect, install and print), with no topic rules. Letters only.
+  - Vectors: TF-IDF with 1–2-grams, English stop words and sublinear tf; min_df=3 and max_df=0.3 at n ≥ 200.
+  - Clustering: average-linkage on cosine distance. **Auto** cuts the tree in the middle of the widest range of thresholds (0.60–0.96) that gives the same number of groups, with at most n/5 groups. This choice is unsupervised. A fixed group count (6–30) is still available.
+  - Determinism: there is no random seed. Groups are numbered by size, with ties broken by the earliest ticket number. The same data always gives the same numbered groups (R-2).
+  - The representative ticket is the **medoid**, the member closest to the group centre (R-3).
+  - On `demo.db`, Auto gives **16 groups**:
+    - Measured against the generator's `issue_key` (structural metadata, used only to check, never to tune), homogeneity, completeness and V-measure are all **1.0**. The old k-means k=12 scored V 0.909, with one group mixing 4 templates.
+    - Every summary lands in exactly one group.
+    - Differently worded versions of the same issue are grouped together (for example "Reports timing out" with "Database queries very slow", and "Mailbox full" with "Cannot send emails - mailbox quota").
+    - Unrelated issues that share words stay apart: "slow" laptop, database and Wi-Fi; "drop" Teams and VPN; "login" password and SAP; and the VPN tickets whose descriptions mention Tableau, kept apart from the Tableau install requests.
+  - This shows the method recovers the structure designed into synthetic text. It is **not** evidence about real free-text tickets (R-6 still stands).
+- **R-5: first visit to Recurring.**
+  - **Profiled before changing anything:** most of the first-visit time is the scikit-learn import (2.7 s warm, up to 7.4 s cold), not the clustering. The clustering takes 0.3 s with k-means and 1.1 s with v2, and v2 no longer imports `sklearn.cluster`.
+  - **Fix:** `common.warm_up_grouping()` imports scikit-learn's TF-IDF and SciPy's clustering module in a background thread, once per server process, *after* the first page has rendered. Results are unchanged, because it only imports.
+  - **A/B measurement** (fresh server for every run; headless Chrome; 6 runs per cell (9 without warm-up) over interleaved rounds on the same machine and day):
+
+    | Measurement | Baseline 06674ad | v2 without warm-up | v2 + warm-up |
+    |---|---|---|---|
+    | Open Overview, wait 5 s, then click Recurring | 8.6–10.8 s | 7.9–11.7 s | **1.6–5.0 s** |
+    | Open `/recurring` directly as the first page | 18.7–23.7 s | 18.0–21.9 s | 7.1–22.2 s |
+    | Overview first load | 6.6–10.8 s | 7.9–11.3 s | 4.5–12.4 s |
+
+    The machine was loaded that day: an earlier baseline run measured 6.96 s and 12.48 s. Compare within the table only.
+  - **Not fixed:**
+    - A visitor whose *first* page is Recurring still waits for the import. Precomputing groups at export time would remove this, but adds a build step and a published artefact, so it was left for later.
+    - `ttl=600` was kept, because `tickets()` also serves local mode, where the database can change.
+- **Tests:** 97 → 150, all passing.
+  - New `tests/test_intelligence.py` (52 tests): priority parsing and matrix fallback; SLA agreement with the stored flags; follow-up order combinations; mode and tie-break determinism; sorting never changes sentiment; text normalisation; demo grouping determinism, numbering, same-issue/different-words and different-issue/shared-words pairs; the medoid belongs to its group; fixed group counts; a hand-written corpus; tiny input.
+  - One AppTest: the Explorer and tracker sort selectors.
+- **Limitation found by the tests:** Auto is designed for hundreds of tickets. On a 12-ticket hand-written corpus it over-splits (the n/5 cap and the threshold range don't fit tiny inputs), so that test asks for 3 groups explicitly. The similarity tree then separates the three topics correctly.

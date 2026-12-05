@@ -437,3 +437,20 @@
   - Tracker rows show "needs review" beside the unchanged sentiment.
   - Tests: 97 passed (5 new: Trends empty-state regression, Analyse review flag, stored sentiment unchanged by the flag, monthly share without feedback, end-to-end review flag).
   - Local smoke test: 9/9 pages, 0 exceptions, 0 external requests, no overflow, theme persists, evaluation pending.
+
+## 2026-12-05: Phase 5 group 2 (core intelligence)
+Branch `feature/phase5-honest-analytics`, not merged or deployed. No prediction, model, rule or dataset changes. Details: `docs/PHASE5_FUNCTIONAL_AUDIT.md` §10.
+- **Ticket ordering uses ITSM priority and SLA, not customer sentiment.**
+  - One shared `sort_tickets` drives the tracker, its attention queue and the Ticket Explorer.
+  - Follow-up order: open → P1–P5 → SLA breached → hours past SLA. Dissatisfaction only breaks ties. "Customer dissatisfaction" is its own sort mode.
+  - Deterministic tie-break by ticket number. The Explorer keeps "Newest first" as its default.
+  - Tracker rows show P-rank and SLA status.
+- **Recurring issues v2:**
+  - TF-IDF on normalised text, then average-linkage clustering with an automatic, most-stable cut.
+  - Deterministic numbering; the representative ticket is the medoid.
+  - Demo result: 16 groups, matching the generator's issue templates exactly (V 1.0, up from 0.909 with k-means k=12). This is structure recovery on synthetic text, not a real-world claim.
+  - A fixed group count remains available.
+- **Recurring first visit:** profiled first. The cost is the scikit-learn import, not the clustering. The libraries are now imported in the background after the first page renders.
+  - Typical path (Overview, then Recurring): 8.6–10.8 s → 1.6–5.0 s in the same-day A/B.
+  - Opening Recurring directly as the first page is unchanged.
+- **Tests:** 150 passed (53 new).

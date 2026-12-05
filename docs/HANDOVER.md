@@ -52,7 +52,7 @@ export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary)
 - `cardiffnlp/twitter-roberta-base-sentiment-latest`, pretrained, 3-class, **not fine-tuned**.
 - `dissatisfaction-rules-v1.1`: a negative text with at least 2 signals becomes "highly unsatisfied". Signals are computed only for negative texts.
 
-**App pages:** Overview, Dissatisfaction tracker, Recurring issues (TF-IDF + KMeans), Trends & anomalies (weekly, MAD z-score), Ticket explorer, Analyse text (nothing stored), Research (aggregates only), Model evaluation, About.
+**App pages:** Overview, Dissatisfaction tracker, Recurring issues (TF-IDF + average-linkage hierarchical, v2), Trends & anomalies (weekly, MAD z-score), Ticket explorer, Analyse text (nothing stored), Research (aggregates only), Model evaluation, About.
 
 **CLI:** `python -m sentiment_agent <command>`, with `PYTHONPATH=src`. See README.md.
 

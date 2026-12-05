@@ -161,7 +161,7 @@ So the **hosted page as a whole does make third-party requests**. Only the app's
 
 **Platform limitations (free Community Cloud):**
 - **Sleep:** the app sleeps after 12 hours without traffic. The next visitor sees the platform's "Yes, get this app back up!" page; after clicking it, the app was back in about 45 s (observed once on 2026-12-05).
-- **First visit to Recurring issues:** about 8 s (7.8 s measured locally) while TF-IDF + k-means clustering runs. It is cached for later visits until the app restarts or sleeps.
+- **First visit to Recurring issues:** about 8 s (7.8 s measured locally) while TF-IDF + k-means clustering runs. It is cached for later visits until the app restarts or sleeps. (Production at 8ec0437. On the Phase 5 branch, grouping v2 and a background import cut the typical path, Overview then Recurring, from 8.6–10.8 s to 1.6–5.0 s locally in a same-day A/B. Opening Recurring directly as the first page is unchanged. See `docs/PHASE5_FUNCTIONAL_AUDIT.md` §10.)
 - **The direct app-frame URL is unreliable.** Shortly after the wake-up on 2026-12-05, `https://sentimentanalysisagent.streamlit.app/~/+/` answered **HTTP 400**, to both `curl` and Chrome, while the top-level page worked. Later the same day it answered 200 again. The cause is the platform's and was not investigated further. The public top-level URL is the supported entry point, and the smoke test now uses only that.
 - **Telemetry:** the platform and wrapper telemetry described above can't be turned off on the free tier.
 - **No accuracy figures yet.** Accuracy of the model and the rule layer still needs the human-labelled TWCS batch. Until the annotation is complete, the Model evaluation page stays pending.

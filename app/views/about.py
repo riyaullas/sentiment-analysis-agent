@@ -36,7 +36,7 @@ STAGES = {
                "VADER is the low-memory fallback.",
                "sentiment/engine.py · sentiment/backends.py · sentiment/dissatisfaction.py"),
     "analytics": ("local", "Analytics + evaluation", "Distribution, clusters, anomalies, human-label metrics",
-                  "TF-IDF + k-means groups, robust-z weekly anomalies, Wilson intervals; evaluation against human labels "
+                  "TF-IDF + hierarchical (average-linkage) groups, robust-z weekly anomalies, Wilson intervals; evaluation against human labels "
                   "with pilot exclusion, per-subset kappa and adjudication.",
                   "analytics/queries.py · analytics/insights.py · evaluation/evaluate.py"),
     "export": ("boundary", "Public export", "Synthetic demo DB + aggregate-only JSON",
@@ -118,7 +118,8 @@ with ui.card("method", "Methodology", container=c):
         "subset and an enriched subset.",
         "Research figures carry **95% Wilson intervals** for sampling error.",
         "Trend anomalies use a **robust z-score** (median and MAD) of weekly dissatisfied counts, threshold 2.",
-        "Recurring issues are **TF-IDF + k-means** groups: leads for investigation, not root causes.",
+        "Recurring issues are **TF-IDF + average-linkage** groups, cut where the grouping is most stable and "
+        "deterministic: leads for investigation, not root causes.",
     ])
 with ui.card("privacy", "Privacy", container=d):
     ui.insights([
@@ -149,6 +150,8 @@ with ui.card("limits", "Known limitations"):
         "neutral but at least 2 signals fire, the message is flagged **Needs review** instead; that flag is not "
         "yet validated against human labels.",
         "TWCS covers **Oct–Dec 2017** Twitter support conversations only.",
+        "Ticket order uses **ITSM priority and SLA** (from the ticket); customer "
+        "dissatisfaction is a separate sort and only breaks ties in the follow-up order.",
         "No per-visitor rate limiting; text analysis is processed one request at a time per server.",
     ])
 st.caption(f"Version {__version__} · rules {RULE_VERSION} · runtime mode: {rt.mode}")

@@ -27,7 +27,7 @@ st.set_page_config(page_title="Sentiment Analysis Agent",
 setup_logging()
 
 import ui  # noqa: E402
-from common import runtime  # noqa: E402  (imported after set_page_config)
+from common import runtime, warm_up_grouping  # noqa: E402  (imported after set_page_config)
 
 ui.inject_theme()
 
@@ -81,6 +81,7 @@ def main() -> None:
         nav.run()
     except FileNotFoundError as exc:
         st.error(f"Data not available: {exc}")
+    warm_up_grouping()   # after the page has rendered, so it never delays the page being viewed
 
 
 main()

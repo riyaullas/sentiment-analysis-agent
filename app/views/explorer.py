@@ -24,7 +24,7 @@ with ui.card("filters"):
     cat = c[0].multiselect("Category", sorted(df["category"].unique()), key="ex_cat")
     sen = c[1].multiselect("Sentiment", Q.SENTIMENT_ORDER + [Q.NO_FEEDBACK], format_func=ui.pretty, key="ex_sen")
     state = c[2].multiselect("State", sorted(df["state"].dropna().unique()), key="ex_state")
-    prio = c[3].multiselect("Priority", sorted(df["priority"].dropna().unique()), key="ex_prio")
+    prio = c[3].multiselect("ITSM priority", sorted(df["priority"].dropna().unique()), key="ex_prio")
     team = c[4].multiselect("Team", sorted(df["assignment_group"].dropna().unique()), key="ex_team")
 
 v = df
@@ -37,13 +37,15 @@ for col, sel in (("category", cat), ("sentiment", sen), ("state", state), ("prio
                  ("assignment_group", team)):
     if sel:
         v = v[v[col].isin(sel)]
-v = v.sort_values("opened_at", ascending=False).reset_index(drop=True)
+sort = st.session_state.setdefault("ex_sort", "Newest first")   # default keeps the earlier behaviour
+v = Q.sort_tickets(v, sort).reset_index(drop=True)
 
 active = sum(bool(x) for x in (q, cat, sen, state, prio, team))
-bar = st.columns([4, 1], vertical_alignment="center")
+bar = st.columns([4, 2, 1], vertical_alignment="center")
 bar[0].markdown(f"**{len(v):,}** of {len(df):,} tickets" + (f" · :violet-badge[{active} filter{'s' if active > 1 else ''} active]"
                                                              if active else ""))
-bar[1].button("Clear filters", on_click=_clear, disabled=not active, icon=":material/filter_alt_off:",
+bar[1].selectbox("Sort by", list(Q.SORT_MODES), key="ex_sort", help=Q.SORT_HELP, label_visibility="collapsed")
+bar[2].button("Clear filters", on_click=_clear, disabled=not active, icon=":material/filter_alt_off:",
               width="stretch")
 if v.empty:
     ui.empty_state("explorer", "No tickets found", "Try a shorter search term or remove a filter.",
@@ -52,20 +54,20 @@ if v.empty:
 
 table = pd.DataFrame({
     "Ticket": v["number"], "Opened": v["opened_at"], "Summary": v["short_description"], "Category": v["category"],
-    "Priority": v["priority"], "State": v["state"], "Sentiment": v["sentiment"].map(ui.pretty),
+    "ITSM priority": v["priority"], "State": v["state"], "Sentiment": v["sentiment"].map(ui.pretty),
     "Confidence": v["confidence"].where(v["has_feedback"]),   # blank: no customer comment was scored
 })
 left, right = st.columns([3, 2], gap="medium")
-with ui.card("results", "Tickets", "Newest first. Select a row to open it.", container=left):
+with ui.card("results", "Tickets", f"{sort}. Select a row to open it.", container=left):
     event = st.dataframe(
         table, hide_index=True, width="stretch", height=560, on_select="rerun", selection_mode="single-row",
         key="explorer_table",
-        column_order=["Ticket", "Summary", "Sentiment", "Priority", "State", "Opened", "Category", "Confidence"],
+        column_order=["Ticket", "Summary", "Sentiment", "ITSM priority", "State", "Opened", "Category", "Confidence"],
         column_config={
             "Ticket": st.column_config.TextColumn(width=100, pinned=True),
             "Summary": st.column_config.TextColumn(width=230),
             "Sentiment": st.column_config.TextColumn(width=135),
-            "Priority": st.column_config.TextColumn(width=110),
+            "ITSM priority": st.column_config.TextColumn(width=110, help="Service-desk priority (impact x urgency). Separate from customer sentiment."),
             "State": st.column_config.TextColumn(width=95),
             "Opened": st.column_config.DatetimeColumn(format="DD MMM YYYY", width=105),
             "Category": st.column_config.TextColumn(width=95),
@@ -76,5 +78,5 @@ with ui.card("results", "Tickets", "Newest first. Select a row to open it.", con
 rows = event.selection.rows if event and event.selection else []
 with right:
     if not rows:
-        st.html('<div class="sa-hint">← Select a ticket. Showing the newest matching ticket.</div>')
+        st.html('<div class="sa-hint">← Select a ticket. Showing the first ticket in the list.</div>')
     ui.ticket_detail(v.iloc[rows[0] if rows else 0], key="explorer", stacked=True)
