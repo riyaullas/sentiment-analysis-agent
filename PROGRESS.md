@@ -513,3 +513,11 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
   3. Run `evaluate`, with optional adjudication.
   4. Run `export-public`, then deploy and reboot.
   - No accuracy can be stated before then.
+
+## 2026-12-05: Phase 7, Claude-assisted evaluation (AI reference, private)
+- **What:** Claude (claude-opus-5-5) labelled all 500 tweets in `twcs_batch_20261130` with the v1 guidelines (four categories plus unclear), each with a confidence level and a short reason. Claude then compared its labels with the stored system predictions.
+- **This is not human validation.** Claude's labels are an AI-generated reference. Its figures are agreement with Claude, not accuracy, and must not be quoted as human-validated accuracy or annotator agreement. They are not published, and the Model evaluation page is unchanged.
+- **Blinding:** Claude labelled from a copy holding only row, item code and masked text, in 10 validated batches of 50. The labels were frozen with a SHA-256 hash before any prediction was read. The random (268) and enriched (182) main-round subsets are reported separately; the pilot rows are supplementary.
+- **Results and files:** kept private in `data/ai_evaluation/` (git-ignored): the report, the frozen labels and manifest, the comparison and error examples, and the scripts.
+- **Unchanged:** the A1/A2 sheets (still 0/500), the answer key, the model, the rules and the predictions. Hashes match before and after. Tests: 176 passed.
+- **Caution:** Claude has read this batch. Its labels must never reach the human annotators, and rules must not be tuned on these items, or the human evaluation loses its independence.
