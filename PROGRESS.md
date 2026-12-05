@@ -470,3 +470,30 @@ Branch `feature/phase5-honest-analytics`, not merged or deployed. No prediction,
     - No feedback: 113 tickets labelled as such, and the 887 denominator is shown.
     - The review example stays Positive with "Needs review".
     - Evaluation is still pending.
+
+## 2026-12-05: Phase 6 (human evaluation workflow)
+Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule, prediction or dataset changes. Method: `docs/EVALUATION_METHODOLOGY.md`.
+- **Audit of the real files:**
+  - Batch `twcs_batch_20261130`: 500 tweets (300 random, 200 enriched).
+  - A1 and A2 sheets: the same 500 items with identical text, in the same order and with the same 50 pilot rows. Item codes map one-to-one to the key.
+  - **Labels: 0/500 for A1 and 0/500 for A2.** The database `annotations` table is empty.
+  - The batch was drawn with run 2 (rules v1). Stored predictions are run 4 (rules v1.1, a bug fix made before any labels existed). 0 of 500 batch items changed category.
+- **New `annotation-status` command** (read-only):
+  - per-annotator progress, for the pilot and main round;
+  - invalid labels, with row numbers;
+  - detection of deleted, added or duplicated rows, changed codes, pasted-over text and re-sorting;
+  - a same-items check and an overall stage;
+  - hash-keyed backups of sheets that contain labels;
+  - `--publish` writes a counts-only `app_data/annotation_status.json`.
+- **Safer workflow:**
+  - `annotation-pack --force` refuses if any sheet holds labels.
+  - Labels are matched regardless of case and separator ("Highly unsatisfied"); other spellings are rejected, never guessed.
+- **Agreement:** an A1×A2 confusion matrix, per-category specific agreement and ranked disagreement pairs, added to κ (bootstrap CI) and the local disagreement file.
+- **Model metrics:**
+  - macro precision and recall, added to accuracy (Wilson CI), macro-F1, per-class figures and the confusion matrix;
+  - a text classification report;
+  - the label mapping written into every report;
+  - a leakage check (batch run versus evaluated run);
+  - partial runs marked preliminary and never published.
+- **Model evaluation page:** annotation progress per annotator, evaluation-set size, agreement shown as "Pending", the label mapping, and limitations and threats to validity. When a complete evaluation exists, it also shows macro precision and recall, the annotator confusion matrix and per-category agreement. It still shows no metrics today.
+- **Tests:** 150 → 176 passed (26 new). The local smoke test passes (9/9 pages, evaluation pending).

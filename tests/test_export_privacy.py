@@ -59,7 +59,7 @@ def test_export_publishes_only_whitelisted_aggregates(pipeline):
     (reports / "evaluation_latest.json").write_text(json.dumps(_report("partial")))
     out = export_public(pipeline)
     app_data = pipeline.root / "app_data"
-    assert {p.name for p in app_data.iterdir()} == {"demo.db", "twcs_research_summary.json"}
+    assert {p.name for p in app_data.iterdir()} == {"demo.db", "twcs_research_summary.json"}   # no batch yet
     assert out["evaluation"] is False                                   # partial results are not published
     blob = (app_data / "twcs_research_summary.json").read_text() + (app_data / "demo.db").read_bytes().decode(
         "latin-1")
@@ -81,6 +81,25 @@ def test_export_publishes_only_whitelisted_aggregates(pipeline):
     (reports / "evaluation_latest.json").write_text(json.dumps(_report("partial")))
     export_public(pipeline)
     assert not (app_data / "evaluation_latest.json").exists()           # stale evaluation withdrawn
+
+    # an (artificial) annotation batch with a half-labelled sheet: only progress counts are published
+    ann = pipeline.path("annotations_dir")
+    ann.mkdir(parents=True, exist_ok=True)
+    ids = ["9000000000000001", "9000000000000002"]
+    pd.DataFrame({"item_id": ids, "text": [SECRET_TEXT, "x"], "label": "", "notes": ""}).to_csv(
+        ann / "twcs_batch_X_TO_ANNOTATE.csv", index=False)
+    pd.DataFrame({"item_id": ids, "sample_type": "random", "run_id": 1}).to_csv(
+        ann / "twcs_batch_X_KEY_do_not_share_with_annotators.csv", index=False)
+    pd.DataFrame({"item_id": ids, "label": ["negative", ""]}).to_csv(ann / "twcs_batch_X_labels_priya.csv",
+                                                                       index=False)
+    assert export_public(pipeline)["annotation_stage"] == "annotation_in_progress"
+    status_text = (app_data / "annotation_status.json").read_text()
+    status = json.loads(status_text)
+    assert set(status) == {"generated_at", "stage", "composition", "annotators"}
+    assert status["annotators"] == {"A1": {"labelled": 1, "expected": 2, "pilot_labelled": 0, "pilot_expected": 0,
+                                           "main_labelled": 1, "main_expected": 2, "state": "in_progress"}}
+    for leak in (SECRET_TEXT, "9000000000000001", "priya", "negative", "twcs_batch_X"):
+        assert leak not in status_text, leak
 
     (app_data / "notes.csv").write_text("x")
     with pytest.raises(RuntimeError, match="outside the public whitelist"):

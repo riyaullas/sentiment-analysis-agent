@@ -23,6 +23,20 @@ log = get_logger(__name__)
 LABEL_SET = ["positive", "neutral", "negative", "highly_unsatisfied", "unclear"]
 
 
+def normalise_label(value) -> str:
+    """Canonical label for what an annotator typed: case, surrounding spaces and the separator inside
+    'highly unsatisfied' (space, hyphen or underscore) are ignored, as spreadsheets change them easily.
+    Returns '' for an empty cell. Anything else is returned unchanged (lower case), so it fails validation
+    instead of being guessed."""
+    import re
+    if value is None:
+        return ""
+    s = str(value).strip().lower()
+    if s in ("", "nan", "none"):
+        return ""
+    return re.sub(r"[\s_-]+", "_", s)
+
+
 def _scored_twcs(db: Database) -> pd.DataFrame:
     return db.query("SELECT m.tweet_id, m.brand, m.created_at, m.text_masked, p.category, p.model_label, "
                     "p.confidence, p.p_negative, p.dissatisfaction_score, p.reasons, p.run_id "
@@ -86,6 +100,11 @@ def item_code_map_path(ann_dir, batch: str):
     return ann_dir / f"{batch}_ITEMCODES_do_not_share_with_annotators.csv"
 
 
+def _has_labels(path) -> bool:
+    df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    return "label" in df and df["label"].map(normalise_label).ne("").any()
+
+
 def _single_batch(ann_dir) -> str:
     sheets = sorted(ann_dir.glob("*_TO_ANNOTATE.csv"))
     if len(sheets) != 1:
@@ -129,6 +148,10 @@ def build_annotation_pack(settings: Settings, annotators: list[str] | None = Non
     existing = [p.name for p in outputs.values() if p.exists()]
     if existing and not force:
         raise FileExistsError(f"Refusing to overwrite {existing}. Labels may already be in progress.")
+    started = [outputs[a].name for a in annotators if outputs[a].exists() and _has_labels(outputs[a])]
+    if started:   # --force may rebuild blank sheets, never destroy human work
+        raise FileExistsError(f"{started} already contain labels; refusing to overwrite them even with --force. "
+                              "Move them out of the folder first if a rebuild is really intended.")
 
     pd.DataFrame({"item": codes, "item_id": sheet["item_id"]}).to_csv(outputs["codes"], index=False)
     pd.DataFrame({"item_id": sheet["item_id"].head(pilot_n)}).to_csv(outputs["pilot"], index=False)

@@ -4,6 +4,7 @@
 - twcs_research_summary.json    aggregate statistics of model predictions on the TWCS research sample
                                 (counts/percentages only - no tweet text, no ids, no author ids)
 - evaluation_latest.json        human-vs-model metrics, if an evaluation has been run (numbers only)
+- annotation_status.json        annotation progress counts per pseudonymised annotator (no items, labels or text)
 
 Raw TWCS, the research sample and annotation sheets never leave the local machine.
 """
@@ -25,7 +26,7 @@ from ..logging_utils import get_logger
 log = get_logger(__name__)
 APP_DATA = "app_data"
 MIN_CELL_N = 30          # time cells (days, hours) with fewer messages are not published
-PUBLIC_FILES = {"demo.db", "twcs_research_summary.json", "evaluation_latest.json"}
+PUBLIC_FILES = {"demo.db", "twcs_research_summary.json", "evaluation_latest.json", "annotation_status.json"}
 
 
 def _twcs_summary(db: Database, min_brand_n: int = 40, settings: Settings | None = None) -> dict | None:
@@ -115,6 +116,11 @@ def public_evaluation(report: dict) -> dict | None:
     agreement["annotators"] = [names[a] for a in ag.get("annotators", [])]
     if "kappa_by_subset" in ag:
         agreement["kappa_by_subset"] = ag["kappa_by_subset"]
+    if "annotator_agreement" in ag:   # aggregate counts only; rows/columns renamed to the pseudonyms
+        aa = dict(ag["annotator_agreement"])
+        aa["rows"], aa["columns"] = names.get(aa.get("rows"), "A1"), names.get(aa.get("columns"), "A2")
+        agreement["annotator_agreement"] = {k: aa[k] for k in ("rows", "columns", "labels", "confusion",
+                                                                "per_category", "disagreement_pairs") if k in aa}
     result_keys = ("four_category", "three_class_model_only", "gold_distribution", "gold_basis", "note",
                    "sensitivity_agreed_only")
     results = {sub: {k: v for k, v in res.items() if k in result_keys}
@@ -128,6 +134,8 @@ def public_evaluation(report: dict) -> dict | None:
         "coverage": {names[a]: {k: c[k] for k in ("labelled", "expected")}
                      for a, c in (report.get("coverage") or {}).items()},
         "pilot": pilot, "agreement": agreement, "results": results, "caveat": report.get("caveat"),
+        "label_mapping": report.get("label_mapping"),
+        "leakage_check": {k: (report.get("leakage_check") or {}).get(k) for k in ("same_run", "note")},
     }
 
 
@@ -165,11 +173,17 @@ def export_public(settings: Settings) -> dict:
         (out / "evaluation_latest.json").write_text(json.dumps(published_eval, indent=2, default=str), "utf-8")
     elif (out / "evaluation_latest.json").exists():
         (out / "evaluation_latest.json").unlink()      # never leave a stale or partial evaluation published
+    from ..evaluation.progress import PUBLIC_STATUS, annotation_status, public_annotation_status
+    status = annotation_status(settings, backup=False)
+    if status.get("stage") != "no_batch":   # counts only: no codes, rows, labels or label distributions
+        (out / PUBLIC_STATUS).write_text(json.dumps(public_annotation_status(status), indent=2), "utf-8")
+    elif (out / PUBLIC_STATUS).exists():
+        (out / PUBLIC_STATUS).unlink()
     unexpected = sorted(p.name for p in out.iterdir() if p.name not in PUBLIC_FILES)
     if unexpected:
         raise RuntimeError(f"app_data/ holds files outside the public whitelist: {unexpected}")
     result = {"demo_db": str(demo_path), "tickets": int(checks["tickets"].iat[0]),
               "predictions": int(checks["preds"].iat[0]), "twcs_summary": bool(summary),
-              "evaluation": bool(published_eval), "size_kb": round(demo_path.stat().st_size / 1024, 1)}
+              "evaluation": bool(published_eval), "annotation_stage": status.get("stage"), "size_kb": round(demo_path.stat().st_size / 1024, 1)}
     log.info("Public artefacts exported: %s", result)
     return result

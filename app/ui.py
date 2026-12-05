@@ -18,7 +18,8 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 
 SENTIMENT_ORDER = ["positive", "neutral", "negative", "highly_unsatisfied"]
 LABEL_NAMES = {"positive": "Positive", "neutral": "Neutral", "negative": "Negative",
-               "highly_unsatisfied": "Highly unsatisfied", "no_feedback": "No customer feedback"}
+               "highly_unsatisfied": "Highly unsatisfied", "no_feedback": "No customer feedback",
+               "unclear": "Unclear"}   # human annotation label only (excluded from gold)
 SENTIMENT_LABEL_ORDER = [LABEL_NAMES[s] for s in SENTIMENT_ORDER]
 # charts that show every ticket (not only those with feedback) append this last, in a muted colour
 ALL_TICKETS_LABEL_ORDER = SENTIMENT_LABEL_ORDER + [LABEL_NAMES["no_feedback"]]

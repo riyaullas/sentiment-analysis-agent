@@ -9,17 +9,29 @@ ui.page_header("Model evaluation", "How well the model and rules agree with peop
                source="real", badges=(":gray-badge[:material/block: Synthetic tickets never used for accuracy]",),
                display="Validation|protocol")
 rt = runtime()
-ev = rt.json_artifact("evaluation_latest.json")
+ev = rt.json_artifact("evaluation_latest.json")          # published only when annotation is COMPLETE
+prog = rt.json_artifact("annotation_status.json") or {}   # counts only: no items, labels or text
 
-# Composition of the annotation batch twcs_batch_20261130 (verified against the batch key; docs/annotation_guidelines.md).
-BATCH = {"random": 300, "enriched": 200, "pilot_random": 32, "pilot_enriched": 18}
+# Batch composition (from the annotation status file; the fallback is twcs_batch_20261130, verified against its key).
+BATCH = {"random": 300, "enriched": 200, "pilot_random": 32, "pilot_enriched": 18, **{
+    k: v for k, v in (prog.get("composition") or {}).items() if k in ("random", "enriched", "pilot_random",
+                                                                     "pilot_enriched")}}
+annotators = prog.get("annotators") or {}
+STAGE_TEXT = {"awaiting_annotation": "awaiting human labels", "annotation_in_progress": "annotation in progress",
+              "ready_for_evaluation": "annotation complete, evaluation not yet published",
+              "needs_attention": "annotation files need attention", "batch_prepared": "annotation sheets not issued"}
+stage = "evaluation complete" if ev else STAGE_TEXT.get(prog.get("stage"), "awaiting human labels")
+labelled_any = any((a.get("labelled") or 0) > 0 for a in annotators.values())
+done_all = bool(annotators) and all(a.get("state") == "complete" for a in annotators.values())
 status, comp = st.columns([2, 3], gap="medium")
 with status:
-    with ui.card("pending", "Status · awaiting human labels" if not ev else "Status · evaluation complete",
-                 "No accuracy figures are shown until real tweets have been labelled by people." if not ev else
-                 "Metrics below come from the latest complete evaluation report.", accent=True):
+    with ui.card("pending", f"Status · {stage}",
+                 "No accuracy or agreement figures are shown until both annotators have labelled every item." if not ev
+                 else "Metrics below come from the latest complete evaluation report.", accent=True):
+        progress_note = (" · ".join(f"{a} {r.get('labelled', 0)}/{r.get('expected', '?')}"
+                                    for a, r in annotators.items()) or "2 annotators, pilot first, then independent")
         ui.steps([("done", "Annotation batch prepared", "500 tweets, blinded, item codes instead of tweet IDs"),
-                  ("done" if ev else "current", "Human annotation", "2 annotators, pilot first, then independent"),
+                  ("done" if ev or done_all else "current", "Human annotation", progress_note),
                   ("done" if ev else "todo", "Agreement check", "Cohen's κ per subset, bootstrap 95% interval"),
                   ("done" if ev else "todo", "Metrics published", "Accuracy, macro-F1, per-class F1, confusion matrix")])
 with comp:
@@ -44,6 +56,31 @@ with comp:
             "and accuracy and reported separately.",
         ])
 
+# ---------------------------------------------------------------- annotation progress (counts only)
+ui.section("Annotation progress", "Counts of labelled tweets per annotator, from the local annotation files. "
+           "Label distributions are not shown while annotation is open, so neither annotator can be influenced.")
+cards = []
+for a, r in annotators.items():
+    cards.append({"label": f"Annotator {a}", "value": f"{r.get('labelled', 0)} / {r.get('expected', '?')}",
+                  "context": f"pilot {r.get('pilot_labelled', 0)}/{r.get('pilot_expected', '?')} · "
+                             f"main {r.get('main_labelled', 0)}/{r.get('main_expected', '?')}",
+                  "tone": "accent" if r.get("state") == "complete" else "neutral",
+                  "help": "Pilot items are labelled first and discussed; the main round is labelled independently."})
+cards.append({"label": "Evaluation set", "value": f"{r_eval + e_eval}",
+              "context": f"{r_eval} random + {e_eval} enriched, after the pilot", "tone": "neutral",
+              "help": "Items that count once both annotators have labelled them. Items both mark unclear, and "
+                      "unresolved disagreements, are left out of the gold set."})
+cards.append({"label": "Annotator agreement", "value": (f"κ {ev['agreement']['kappa_4cat']:.2f}"
+                                                         if ev and ev.get("agreement", {}).get("kappa_4cat") is not None
+                                                         else "Pending"),
+              "context": "Cohen's κ, 4 categories" if ev else "needs both annotators to finish", "tone": "neutral"})
+ui.kpi_row(cards, key="progress")
+if not annotators:
+    st.caption("Annotation status not published yet.")
+elif labelled_any and not ev:
+    st.caption("Partial labels never produce published figures: agreement and accuracy are computed only once "
+               "every non-pilot item has two labels.")
+
 # ---------------------------------------------------------------- method (always shown)
 a, b = st.columns([3, 2], gap="medium")
 with ui.card("method", "Annotation method", "From the project's annotation guidelines (v1).", container=a):
@@ -66,6 +103,29 @@ with ui.card("plan", "What will be reported", "Separately for the random and the
         "Only the random subset estimates real-world performance; the enriched subset is for error analysis.",
     ])
 
+c_map, c_lim = st.columns(2, gap="medium")
+with ui.card("mapping", "How predictions are compared", "The label mapping is fixed before any result exists.",
+             container=c_map):
+    ui.insights([
+        "**4 categories (model + rules):** the system's stored category is compared with the human label. The "
+        "definitions are the same on both sides, so nothing is relabelled.",
+        "**3 classes (model only):** the model's own positive / neutral / negative label is compared with the human "
+        "label, with highly unsatisfied counted as negative. The model cannot output the 4th category, so this "
+        "separates the model from the rule layer.",
+        "Tweets labelled **unclear** are left out. **Model outputs are never used as reference labels**, and "
+        "nothing is tuned on these tweets.",
+    ])
+with ui.card("limits", "Limitations and threats to validity", container=c_lim):
+    ui.insights([
+        "**One source:** Twitter customer-support messages from Oct–Dec 2017, mostly from large consumer brands. "
+        "Results may not carry over to ITSM tickets, which this app also shows (synthetic, never evaluated).",
+        "**Two annotators** with written guidelines. Their agreement limits how precise any accuracy can be.",
+        "**Highly unsatisfied** is a judgement about escalation; if annotators disagree on it, the 3-class result "
+        "is the primary one.",
+        "The rules were re-scored once after the batch was drawn (v1 → v1.1, a bug fix made before any labels "
+        "existed); none of the 500 batch items changed category.",
+        "With 268 random tweets, the 95% interval for accuracy is at most about ±6 percentage points wide.",
+    ])
 
 if not ev:
     st.stop()
@@ -88,8 +148,9 @@ for subset, res in ev.get("results", {}).items():
     ui.kpi_row([
         {"label": "Accuracy · 4 categories", "value": f"{f4['accuracy']:.1%}",
          "context": f"95% CI {lo:.1%} – {hi:.1%}" if lo is not None else "model + rules", "tone": "accent"},
-        {"label": "Macro-F1 · 4 categories", "value": f"{f4['macro_f1']:.2f}", "context": "model + rules",
-         "tone": "accent"},
+        {"label": "Macro-F1 · 4 categories", "value": f"{f4['macro_f1']:.2f}",
+         "context": (f"precision {f4['macro_precision']:.2f} · recall {f4['macro_recall']:.2f}"
+                     if "macro_precision" in f4 else "model + rules"), "tone": "accent"},
         {"label": "Accuracy · 3 classes", "value": f"{f3['accuracy']:.1%}", "context": "model only", "tone": "neutral"},
         {"label": "Items", "value": f"{f4['n']:,}", "context": "gold labels", "tone": "neutral"},
     ], key=f"res-{subset}")
@@ -110,3 +171,30 @@ for subset, res in ev.get("results", {}).items():
     ui.chart_card(f"cm-{subset}", "Confusion matrix", "Rows are human labels, columns are predictions. The diagonal "
                   "is agreement.", ui.style(fig, x="Model + rules", y="Human gold label", legend=False, height=340),
                   container=c2)
+
+# ---------------------------------------------------------------- annotator agreement detail
+aa = ag.get("annotator_agreement")
+if aa:
+    ui.section("Where the annotators disagree", "Computed on the main round (pilot excluded), before any comparison "
+               "with the model.")
+    d1, d2 = st.columns(2, gap="medium")
+    cm = pd.DataFrame(aa["confusion"], index=[ui.pretty(l) for l in aa["labels"]],
+                      columns=[ui.pretty(l) for l in aa["labels"]])
+    fig = px.imshow(cm, text_auto=True, color_continuous_scale=ui.palette()["sequential"],
+                    labels={"x": f"Annotator {aa['columns']}", "y": f"Annotator {aa['rows']}", "color": "Items"})
+    ui.chart_card("ann-cm", f"Annotator {aa['rows']} vs annotator {aa['columns']}",
+                  "Each cell counts tweets by the label each annotator chose. The diagonal is agreement.",
+                  ui.style(fig, x=f"Annotator {aa['columns']}", y=f"Annotator {aa['rows']}", legend=False,
+                           height=340), container=d1)
+    pcat = pd.DataFrame([{"Label": ui.pretty(k), "Agreement": v["specific_agreement"], "Both": v["both"],
+                          f"{aa['rows']} used": v["count_a"], f"{aa['columns']} used": v["count_b"]}
+                         for k, v in aa["per_category"].items()])
+    with ui.card("ann-cat", "Agreement per category",
+                 "Specific agreement: when one annotator used a label, how often the other used it too.",
+                 container=d2):
+        st.dataframe(pcat, hide_index=True, width="stretch",
+                     column_config={"Agreement": st.column_config.NumberColumn(format="%.2f")})
+        pairs = aa.get("disagreement_pairs") or []
+        if pairs:
+            ui.insights([f"**{ui.pretty(p['pair'][0])} vs {ui.pretty(p['pair'][1])}**: {p['count']} tweet(s)"
+                         for p in pairs[:3]])

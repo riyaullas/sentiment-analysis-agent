@@ -9,6 +9,7 @@ Commands
   score               run the sentiment engine on unscored tickets / TWCS sample rows
   annotation-batch    export a blinded TWCS annotation batch (random + enriched) for humans
   annotation-pack     blind per-annotator labelling sheets + pilot list from the existing batch
+  annotation-status   annotation progress and file checks (read-only; no agreement or accuracy)
   evaluate            compare human labels with model predictions (TWCS only)
   export-public       write app_data/ (demo DB + aggregate-only TWCS summary) for the hosted web app
   build-all           prepare-twcs -> generate -> init -> ingest -> load -> score -> annotation-batch -> export
@@ -39,7 +40,12 @@ def main(argv: list[str] | None = None) -> int:
     pk = sub.add_parser("annotation-pack")
     pk.add_argument("--annotators", nargs="+", default=["A1", "A2"], help="short codes, e.g. A1 A2 (not names)")
     pk.add_argument("--batch", default=None, help="batch name (default: the only batch present)")
-    pk.add_argument("--force", action="store_true", help="overwrite existing pack files (destroys labels!)")
+    pk.add_argument("--force", action="store_true",
+                    help="rebuild blank pack files (refused if any sheet already contains labels)")
+    st = sub.add_parser("annotation-status")
+    st.add_argument("--batch", default=None, help="batch name (default: the only batch present)")
+    st.add_argument("--publish", action="store_true",
+                    help="also write the counts-only app_data/annotation_status.json for the public app")
     ev = sub.add_parser("evaluate")
     ev.add_argument("--labels", nargs="*", default=None,
                     help="completed annotation CSVs (default: all *_labels_*.csv in annotations dir)")
@@ -86,6 +92,9 @@ def dispatch(args, settings):
     if cmd == "annotation-pack":
         from .evaluation.annotation import build_annotation_pack
         return build_annotation_pack(settings, args.annotators, args.batch, args.force)
+    if cmd == "annotation-status":
+        from .evaluation.progress import write_status
+        return write_status(settings, args.batch, publish=args.publish)
     if cmd == "evaluate":
         from .evaluation.evaluate import run_evaluation
         return run_evaluation(settings, args.labels, allow_partial=args.allow_partial)

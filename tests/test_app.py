@@ -153,6 +153,52 @@ def test_evaluation_page_shows_metrics_only_when_a_report_exists(tmp_path, monke
     labels = [m.label for m in at.metric]
     assert "Accuracy · 4 categories" in labels and "Accuracy · 3 classes" in labels
     assert "Agreement κ (4 categories)" in labels
+    assert not any("Where the annotators disagree" in h.value for h in at.subheader)
+
+    # annotator agreement detail appears only when the (artificial) report carries it
+    from sentiment_agent.evaluation.annotation import LABEL_SET
+    from sentiment_agent.evaluation.metrics import annotator_agreement
+    report["agreement"]["annotator_agreement"] = {"rows": "T1", "columns": "T2", **annotator_agreement(
+        ["positive", "negative", "highly_unsatisfied"], ["positive", "highly_unsatisfied", "negative"], LABEL_SET)}
+    (app_data / "evaluation_latest.json").write_text(json.dumps(report, default=list))
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/evaluation.py").run()
+    assert not at.exception, at.exception
+    page_text = " ".join([str(h.proto.body) for h in at.get("html")] + [h.value for h in at.subheader])
+    assert "Where the annotators disagree" in page_text and "Agreement per category" in page_text
+
+
+def test_evaluation_page_shows_annotation_progress_but_no_metrics_while_pending(tmp_path, monkeypatch):
+    """ARTIFICIAL progress file (counts only): progress is shown, agreement says Pending, no accuracy appears."""
+    import json
+    import shutil
+
+    from streamlit.testing.v1 import AppTest
+
+    import sentiment_agent.runtime as runtime_mod
+
+    app_data = tmp_path / "app_data"
+    app_data.mkdir()
+    for name in ("demo.db", "twcs_research_summary.json"):
+        shutil.copy(ROOT / "app_data" / name, app_data / name)
+    status = {"generated_at": "TEST", "stage": "annotation_in_progress",
+              "composition": {"items": 500, "random": 300, "enriched": 200, "pilot": 50, "pilot_random": 32,
+                              "pilot_enriched": 18},
+              "annotators": {a: {"labelled": n, "expected": 500, "pilot_labelled": min(n, 50), "pilot_expected": 50,
+                                 "main_labelled": max(0, n - 50), "main_expected": 450, "state": "in_progress"}
+                             for a, n in (("A1", 120), ("A2", 37))}}
+    (app_data / "annotation_status.json").write_text(json.dumps(status))
+    monkeypatch.setattr(runtime_mod, "APP_DATA", app_data)
+    import streamlit as st
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("views/evaluation.py").run()
+    assert not at.exception, at.exception
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics.get("Annotator A1") == "120 / 500" and metrics.get("Annotator A2") == "37 / 500"
+    assert metrics.get("Annotator agreement") == "Pending" and metrics.get("Evaluation set") == "450"
+    assert not any("Accuracy" in label or "Macro" in label for label in metrics)
 
 
 def test_analyse_page_states_which_model_runs():

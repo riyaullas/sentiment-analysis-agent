@@ -29,8 +29,8 @@ import pandas as pd
 from ..config import Settings
 from ..db.database import Database
 from ..logging_utils import get_logger
-from .annotation import LABEL_SET, item_code_map_path
-from .metrics import cohen_kappa, kappa_bootstrap_ci, summary
+from .annotation import LABEL_SET, item_code_map_path, normalise_label
+from .metrics import annotator_agreement, classification_report, cohen_kappa, kappa_bootstrap_ci, summary
 
 log = get_logger(__name__)
 CATS4 = ["positive", "neutral", "negative", "highly_unsatisfied"]
@@ -43,6 +43,17 @@ SUBSET_NOTES = {
                 "analysis only, never as an overall accuracy.",
 }
 PILOT_N_DEFAULT = 50
+# How predictions are compared with human labels. Written into every report so the mapping is never implicit.
+LABEL_MAPPING = {
+    "human_labels": "positive, neutral, negative, highly_unsatisfied, unclear (docs/annotation_guidelines.md)",
+    "unclear": "excluded from the gold set (no evaluable sentiment); counted in unclear_excluded",
+    "four_category": "the system's stored category (model label + dissatisfaction rule) vs the human label, "
+                     "same four definitions; no relabelling",
+    "three_class_model_only": "the pretrained model's own 3-class label (before rules) vs the human label with "
+                              "highly_unsatisfied collapsed to negative: the model cannot output the 4th category, "
+                              "so this isolates the model from the rule layer",
+    "never": "model outputs are never used as reference labels; human labels are never tuned against",
+}
 
 
 class NoHumanLabels(RuntimeError):
@@ -66,7 +77,7 @@ def _annotator_id(path: str) -> str:
 def load_labels(paths: list[str]) -> pd.DataFrame:
     frames = []
     for p in paths:
-        df = pd.read_csv(p, dtype={"item_id": str, "item": str}, encoding="utf-8-sig")
+        df = pd.read_csv(p, dtype={"item_id": str, "item": str}, encoding="utf-8-sig", keep_default_na=False)
         if "item_id" not in df.columns and "item" in df.columns:      # annotator pack: neutral item codes
             batch = Path(p).stem.split("_labels_")[0]
             code_map = item_code_map_path(Path(p).parent, batch)
@@ -79,7 +90,7 @@ def load_labels(paths: list[str]) -> pd.DataFrame:
             df["item_id"] = df["item"].map(codes)
         if "label" not in df.columns or "item_id" not in df.columns:
             raise ValueError(f"{p}: needs 'item_id' (or pack 'item') and 'label' columns")
-        df["label"] = df["label"].fillna("").astype(str).str.strip().str.lower().replace({"nan": ""})
+        df["label"] = df["label"].map(normalise_label)
         bad = df[(df["label"] != "") & ~df["label"].isin(LABEL_SET)]
         if len(bad):
             raise ValueError(f"{p}: invalid labels {sorted(bad['label'].unique())}; allowed {LABEL_SET}")
@@ -167,6 +178,8 @@ def build_gold(labels: pd.DataFrame, adjudication: pd.DataFrame | None = None,
             for subset in SUBSETS:
                 part = both[st == subset]
                 info["kappa_by_subset"][subset] = _kappa_block(part[a].tolist(), part[b].tolist())
+        info["annotator_agreement"] = {"rows": a, "columns": b,
+                                       **annotator_agreement(both[a].tolist(), both[b].tolist(), LABEL_SET)}
         agree = both[both[a] == both[b]]
         disagree = both[both[a] != both[b]]
         info["disagreements"] = int(len(disagree))
@@ -271,12 +284,13 @@ def run_evaluation(settings: Settings, label_paths: list[str] | None = None, all
     adj_path = ann_dir / f"{batch}_adjudicated.csv"
     adjudication = pd.read_csv(adj_path, dtype={"item_id": str}) if adj_path.exists() else None
     if adjudication is not None:
-        adjudication["label"] = adjudication["label"].astype(str).str.strip().str.lower()
+        adjudication["label"] = adjudication["label"].map(normalise_label)
     sample_types = key.set_index("item_id")["sample_type"]
     gold, agreement = build_gold(main, adjudication, sample_types)
     disagreements = agreement.pop("disagreement_table", None)
 
     preds, provenance = _current_predictions(Database(settings.path("database")), key["item_id"].tolist())
+    leakage = _leakage_check(key, provenance)
     frame = key[["item_id", "sample_type"]].merge(preds[["item_id", "category", "model_label"]], on="item_id")
     results = evaluate_frame(gold, frame)
 
@@ -292,11 +306,20 @@ def run_evaluation(settings: Settings, label_paths: list[str] | None = None, all
               "dataset": "TWCS (real customer tweets), human-labelled subset", "batch": batch,
               "predictions": provenance, "coverage": coverage, "pilot": pilot_info,
               "agreement": agreement, "results": results,
+              "label_mapping": LABEL_MAPPING, "leakage_check": leakage,
+              "preliminary": not complete,
               "caveat": "Pretrained model predictions compared with human labels. Synthetic tickets excluded. "
                         "Random and enriched subsets are never pooled."}
 
     out = settings.path("reports_dir")
     out.mkdir(parents=True, exist_ok=True)
+    text = [("PRELIMINARY - annotation incomplete; not a result\n" if not complete else "")
+            + f"Batch {batch} | model {provenance['model_name']} | rules {provenance['rule_version']} | "
+              f"generated {report['generated_at']}"]
+    for subset, res in results.items():
+        text.append(classification_report(res["four_category"], f"\n== {subset}: 4 categories (model + rules)"))
+        text.append(classification_report(res["three_class_model_only"], f"\n== {subset}: 3 classes (model only)"))
+    (out / "evaluation_classification_report.txt").write_text("\n".join(text), encoding="utf-8")
     if disagreements is not None and len(disagreements):
         # LOCAL ONLY (git-ignored, never exported): item IDs and labels, no text.
         d = disagreements.merge(key[["item_id", "sample_type"]], on="item_id", how="left")
@@ -317,6 +340,18 @@ def run_evaluation(settings: Settings, label_paths: list[str] | None = None, all
     (out / "evaluation_latest.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     log.info("Evaluation written to %s", out / "evaluation_latest.json")
     return report
+
+
+def _leakage_check(key: pd.DataFrame, provenance: dict) -> dict:
+    """Was the evaluated system changed after the batch was drawn? The batch key records the run that scored it.
+    A later run is allowed (the rules may have been fixed for reasons unrelated to the batch), but the report says
+    so, because any rule change informed by these items would leak the test set into the system."""
+    drawn = sorted({int(r) for r in key["run_id"].dropna()}) if "run_id" in key else []
+    same = drawn == [provenance["run_id"]]
+    return {"batch_scored_by_run": drawn, "evaluated_run": provenance["run_id"], "same_run": same,
+            "note": "Evaluated with the run that drew the batch." if same else
+                    "The system was re-scored after the batch was drawn. Valid only if no rule or model change was "
+                    "informed by items in this batch; record the reason for the re-score in the methodology."}
 
 
 def is_safe_annotator_id(name: str) -> bool:

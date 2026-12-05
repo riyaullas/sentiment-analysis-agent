@@ -6,6 +6,8 @@
 
 **Save your copy as** `<batch>_labels_<yourID>.csv`, e.g. `twcs_batch_20261130_labels_A1.csv`.
 
+See [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) for how these labels are used.
+
 ## Rules
 1. Label **independently**. Don't discuss items with the other annotator until both of you have finished.
 2. Judge the **customer's attitude toward the company or service** in this one message. Ignore what you
@@ -38,16 +40,21 @@
    - `<batch>_PILOT_items.csv`: the pilot items, rows 1–50.
    - `<batch>_ITEMCODES_do_not_share_with_annotators.csv`: maps item codes to tweet IDs.
 
-   It never overwrites existing files. `--force` would destroy labels in progress.
+   It never overwrites existing files. `--force` rebuilds blank sheets only: it refuses if any sheet already contains a label.
 2. **Give each annotator only their own `labels_A#.csv` file and this guide.** Never share the `KEY_…` or `ITEMCODES_…` files, the other annotator's file, or anything from the app or database.
 3. Annotator codes are short codes such as `A1` and `A2`. Never use names: the codes appear in reports.
 4. The texts are real customer tweets (TWCS, CC BY-NC-SA 4.0), with handles and links masked. Annotators must not publish, share or keep copies after labelling.
-5. Progress: put returned files back in `data/annotations/` and run `python -m sentiment_agent evaluate`. Until every non-pilot item is labelled by both annotators, it reports coverage only.
+5. **Progress:** put returned files back in `data/annotations/` and run `python -m sentiment_agent annotation-status`. It only reads the sheets, and it computes no agreement or accuracy. Per annotator, it reports:
+   - labelled items, for the pilot and main round separately;
+   - invalid labels, with their row numbers;
+   - accidental edits (rows deleted, added or duplicated, item codes changed, text pasted over).
+
+   It also checks that both annotators hold the same items. Each sheet that holds labels is backed up to `data/annotations/backups/` whenever it changes. Add `--publish` to update the counts-only progress shown on the public Model evaluation page.
 
 ### For annotators
 1. **Pilot (rows 1–50, `pilot = yes`):** label on your own, then compare with the other annotator and discuss disagreements. Record any guideline changes as v2 **before** continuing. Pilot items are excluded from all reported agreement and accuracy figures.
 2. **Main round (rows 51–500):** label independently. Don't discuss items, and don't look at the other file, until both of you have finished.
-3. Fill only the `label` column (and `notes` if useful). Don't reorder, add or delete rows, and don't change the `item` column. Save as CSV with the same file name.
+3. Fill only the `label` column (and `notes` if useful). Capital letters and the separator in "highly unsatisfied" don't matter (`Highly unsatisfied` and `highly-unsatisfied` are both accepted). Any other spelling is rejected, not guessed. Don't reorder, add or delete rows, and don't change the `item` column. Save as CSV with the same file name.
 
 **What gets measured.** The pilot rows happen to be 32 random + 18 enriched items, so the evaluated items are **268 random** (still a simple random sample, because row order was shuffled) and **182 enriched**. Only the random subset estimates real-world performance.
 

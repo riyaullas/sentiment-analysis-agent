@@ -44,7 +44,7 @@ TWCS raw CSV ──prepare-twcs──► processed parquet ──load-twcs-sampl
 Ticket generator (seeded) ──generate-tickets──► CSV ──ingest──────────┤──► SQLite (tickets, twcs_messages,
                                                                      │     model_runs, predictions,
 SentimentEngine (RoBERTa + rules v1.1, VADER fallback) ──score───────┘     annotations, evaluation_runs)
-annotation-batch ─► human labels ─► evaluate ─► metrics (κ, macro-F1, Wilson CI)
+annotation-batch ─► annotation-pack ─► human labels (annotation-status) ─► evaluate ─► metrics (κ, macro-F1, Wilson CI)
 export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary) ─► Streamlit app (9 pages)
 ```
 
@@ -120,8 +120,8 @@ export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary)
 3. **Mentor:** confirm that public, non-commercial use of TWCS aggregates is acceptable.
 4. Render deployment, then the smoke test on the live URL.
 5. Domain purchase, DNS, HTTPS.
-6. Human annotation of `twcs_batch_20261130`, using `docs/annotation_guidelines.md` and at least 2 annotators.
-7. Then run `evaluate`, then `export-public`, then push. This redeploys automatically.
+6. Human annotation of `twcs_batch_20261130`, using `docs/annotation_guidelines.md` and at least 2 annotators. As of 2026-12-05 it is **not started**: 0/500 labels for A1 and 0/500 for A2. Track progress with `annotation-status` (read-only; `--publish` updates the public progress counts). The full method is in `docs/EVALUATION_METHODOLOGY.md`.
+7. Then run `evaluate`, then `export-public`, then push. On Community Cloud, reboot the app after the push (`docs/DEPLOYMENT.md`).
 8. Act on the evaluation: rule-layer decision and error analysis. Do not extend scope before this.
 
 ## 11. Continuing in Claude Code

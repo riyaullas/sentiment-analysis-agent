@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-12-05T12:27:43+00:00",
+  "stage": "awaiting_annotation",
+  "composition": {
+    "items": 500,
+    "random": 300,
+    "enriched": 200,
+    "pilot": 50,
+    "pilot_random": 32,
+    "pilot_enriched": 18,
+    "evaluated_random": 268,
+    "evaluated_enriched": 182
+  },
+  "annotators": {
+    "A1": {
+      "labelled": 0,
+      "expected": 500,
+      "pilot_labelled": 0,
+      "pilot_expected": 50,
+      "main_labelled": 0,
+      "main_expected": 450,
+      "state": "not_started"
+    },
+    "A2": {
+      "labelled": 0,
+      "expected": 500,
+      "pilot_labelled": 0,
+      "pilot_expected": 50,
+      "main_labelled": 0,
+      "main_expected": 450,
+      "state": "not_started"
+    }
+  }
+}
