@@ -6,17 +6,43 @@ import ui
 from common import runtime
 
 ui.page_header("Model evaluation", "How well the model and rules agree with people, measured only on real tweets.",
-               source="real", badges=(":gray-badge[:material/block: Synthetic tickets never used for accuracy]",))
+               source="real", badges=(":gray-badge[:material/block: Synthetic tickets never used for accuracy]",),
+               display="Validation|protocol")
 rt = runtime()
 ev = rt.json_artifact("evaluation_latest.json")
 
-if not ev:
-    with ui.card("pending", "Evaluation pending: awaiting human labels",
-                 "No accuracy figures are shown until real tweets have been labelled by people.", accent=True):
-        ui.steps([("done", "Annotation batch prepared", "300 random + 200 enriched tweets, blinded"),
-                  ("current", "Human annotation", "At least 2 annotators, following the annotation guidelines"),
-                  ("todo", "Agreement check", "Cohen's κ between annotators"),
-                  ("todo", "Metrics published", "Accuracy, macro-F1, per-class F1 and confusion matrix")])
+# Composition of the annotation batch twcs_batch_20261130 (verified against the batch key; docs/annotation_guidelines.md).
+BATCH = {"random": 300, "enriched": 200, "pilot_random": 32, "pilot_enriched": 18}
+status, comp = st.columns([2, 3], gap="medium")
+with status:
+    with ui.card("pending", "Status · awaiting human labels" if not ev else "Status · evaluation complete",
+                 "No accuracy figures are shown until real tweets have been labelled by people." if not ev else
+                 "Metrics below come from the latest complete evaluation report.", accent=True):
+        ui.steps([("done", "Annotation batch prepared", "500 tweets, blinded, item codes instead of tweet IDs"),
+                  ("done" if ev else "current", "Human annotation", "2 annotators, pilot first, then independent"),
+                  ("done" if ev else "todo", "Agreement check", "Cohen's κ per subset, bootstrap 95% interval"),
+                  ("done" if ev else "todo", "Metrics published", "Accuracy, macro-F1, per-class F1, confusion matrix")])
+with comp:
+    with st.container(key="lab-panel-batch"):
+        st.html('<div class="lab-label"><span><b>[BATCH]</b>What gets measured</span>'
+                '<span class="lab-meta">twcs_batch_20261130 · 500 tweets</span></div>')
+        r_eval = BATCH["random"] - BATCH["pilot_random"]
+        e_eval = BATCH["enriched"] - BATCH["pilot_enriched"]
+        pilot = BATCH["pilot_random"] + BATCH["pilot_enriched"]
+        segs = [("rep", "Random · representative", r_eval), ("diag", "Enriched · diagnostic", e_eval),
+                ("pilot", "Pilot · excluded", pilot)]
+        st.html('<div class="lab-batch" role="img" aria-label="Batch composition: '
+                + ", ".join(f"{n} {lbl}" for _, lbl, n in segs) + '">'
+                + "".join(f'<span class="{c}" style="flex:{n}"><b>{n}</b>{ui.esc(lbl)}</span>' for c, lbl, n in segs)
+                + "</div>")
+        ui.insights([
+            f"**{r_eval} random** tweets estimate real-world performance. The pilot rows happened to include "
+            f"{BATCH['pilot_random']} random tweets, and the rest remain a simple random sample.",
+            f"**{e_eval} enriched** tweets oversample rare and ambiguous cases. They are for error analysis only and "
+            "are never pooled with the random subset.",
+            f"**{pilot} pilot** tweets are discussed between annotators first, so they are excluded from agreement "
+            "and accuracy and reported separately.",
+        ])
 
 # ---------------------------------------------------------------- method (always shown)
 a, b = st.columns([3, 2], gap="medium")

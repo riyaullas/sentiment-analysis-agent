@@ -7,7 +7,8 @@ from sentiment_agent.config import load_settings
 from sentiment_agent.sentiment.engine import RULE_VERSION
 
 ui.page_header("About", "Product documentation: what the application does, how it works and where its limits are.",
-               badges=(f":gray-badge[Version {__version__}]", ":gray-badge[Proof of concept]"))
+               badges=(f":gray-badge[Version {__version__}]", ":gray-badge[Proof of concept]"),
+               display="Product|architecture")
 settings = load_settings()
 rules = settings.section("dissatisfaction")
 model_cfg = settings.section("model")
@@ -19,21 +20,56 @@ with ui.card("overview", "Product overview", accent=True):
                 "surfaces recurring issues and unusual weeks, and lets anyone score their own text. It was built as an "
                 "HCLTech AI/ML internship project and is a research-oriented proof of concept.")
 
-# ---------------------------------------------------------------- architecture
-STAGES = [
-    ("Data", "Synthetic ServiceNow-style tickets · TWCS sample (local only)"),
-    ("SQLite", "Tickets, messages, model runs, predictions, annotations"),
-    ("Sentiment engine", "Pretrained RoBERTa + transparent rule layer"),
-    ("Analytics", "Distribution, tracker, TF-IDF clusters, weekly anomalies"),
-    ("Public export", "app_data/: synthetic demo DB + aggregate-only research JSON"),
-    ("Web app", "Streamlit · this application"),
-]
-with ui.card("architecture", "Architecture",
-             "Data flows left to right. Only the public export reaches the hosted app: raw TWCS data and annotation "
-             "files never leave the build machine."):
-    st.html('<div class="sa-flow">' + '<span class="sa-flow-arrow" aria-hidden="true">→</span>'.join(
-        f'<div class="sa-flow-step"><div class="sa-flow-title">{ui.esc(t)}</div>'
-        f'<div class="sa-flow-desc">{ui.esc(d)}</div></div>' for t, d in STAGES) + "</div>")
+# ---------------------------------------------------------------- interactive architecture
+# (zone, title, summary, details, modules). "local" never leaves the build machine; "public" is what the site serves.
+STAGES = {
+    "data": ("local", "Data", "Synthetic tickets · TWCS research sample",
+             "1,000 synthetic ServiceNow-style tickets are generated deterministically; a 6,000-tweet random sample is "
+             "drawn from TWCS. Raw TWCS, the sample and annotation files stay in the git-ignored data/ folder.",
+             "tickets/generator.py · tickets/comments.py · twcs/prepare.py"),
+    "sqlite": ("local", "SQLite", "Tickets, messages, runs, predictions, annotations",
+               "One local database holds everything, with every model run recorded (model name, rule version).",
+               "db/schema.sql · db/database.py · pipeline/ingest.py"),
+    "engine": ("local", "Sentiment engine", "Pretrained RoBERTa + transparent rules",
+               "RoBERTa scores negative / neutral / positive; negative texts with at least "
+               f"{rules.get('min_signals', 2)} dissatisfaction signals become highly unsatisfied, with the reasons kept. "
+               "VADER is the low-memory fallback.",
+               "sentiment/engine.py · sentiment/backends.py · sentiment/dissatisfaction.py"),
+    "analytics": ("local", "Analytics + evaluation", "Distribution, clusters, anomalies, human-label metrics",
+                  "TF-IDF + k-means groups, robust-z weekly anomalies, Wilson intervals; evaluation against human labels "
+                  "with pilot exclusion, per-subset kappa and adjudication.",
+                  "analytics/queries.py · analytics/insights.py · evaluation/evaluate.py"),
+    "export": ("boundary", "Public export", "Synthetic demo DB + aggregate-only JSON",
+               "export-public writes app_data/: the synthetic tickets with their predictions, aggregate TWCS statistics "
+               "(small cells suppressed) and, only when complete, a pseudonymised evaluation summary. A file whitelist "
+               "and tests block anything else.",
+               "pipeline/export_public.py · tests/test_export_privacy.py"),
+    "app": ("public", "Web app", "Streamlit · Intelligence Lab",
+            "Nine pages read only app_data/. Live text analysis runs in memory and stores nothing. No external fonts, "
+            "scripts or CDNs; the 3D core is ~12 KB of inline WebGL.",
+            "app/streamlit_app.py · app/views/ · app/lab/ · app/assets/"),
+}
+ARCH = "about_stage"
+st.session_state.setdefault(ARCH, "export")
+with st.container(key="lab-panel-arch"):
+    st.html('<div class="lab-label"><span><b>[ARCH]</b>System architecture</span>'
+            '<span class="lab-meta">select a stage</span></div>')
+    st.segmented_control("Stage", list(STAGES), key=ARCH, format_func=lambda k: STAGES[k][1].upper(),
+                         label_visibility="collapsed", width="stretch")
+    sel = st.session_state.get(ARCH) or "export"
+    nodes = []
+    for k, (zone, title, summary, *_rest) in STAGES.items():
+        nodes.append(f'<div class="lab-node {zone}{" active" if k == sel else ""}"><i>{ui.esc(zone.upper())}</i>'
+                     f'<b>{ui.esc(title)}</b><span>{ui.esc(summary)}</span></div>')
+    st.html('<div class="lab-arch" role="img" aria-label="Data flows from local data through SQLite, the engine and '
+            'analytics to the public export and the web app; only the export crosses the privacy boundary.">'
+            '<div class="lab-zone-label local">LOCAL · RESEARCH MACHINE</div>'
+            '<div class="lab-zone-label public">PUBLIC · HOSTED APP</div>'
+            + '<span class="lab-arrow" aria-hidden="true">→</span>'.join(nodes) + "</div>")
+    zone, title, summary, details, modules = STAGES[sel]
+    ui.detail_list([("Stage", title), ("Zone", {"local": "Local only", "boundary": "Privacy boundary",
+                                                  "public": "Public"}[zone]),
+                    ("What it does", details), ("Code", modules)])
 
 # ---------------------------------------------------------------- how it works + model
 a, b = st.columns(2, gap="medium")

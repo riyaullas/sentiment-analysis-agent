@@ -368,3 +368,14 @@
 - Verified in Chrome: core label "demo ticket mix" → "analysing 4 message(s)…" → "your 4 message(s)", legend 50% positive / 50% neutral (the real VADER results), 4 result cards, 0 errors; explorer timeline opened 29 Nov 21:23 → resolved +16 h → comment +17 h → closed pending. Explorer, Analyse and Tracker in light, dark and mobile: 0 exceptions, 0 overflow, 0 external requests.
 - **Dev note:** the auto-reload dev server does not reliably reload edited modules such as `ui.py`; restart it after module changes.
 - Tests: 84 passed.
+
+## 2026-12-05 — Phase 4 rollout, milestone 4: Research, Evaluation, About
+- **Real-data insights → "Research intelligence":**
+  - a method sheet column (dataset, licence, sample, model, rules, intervals, suppression) beside the evidence (distribution with CIs, daily share);
+  - a full-width "read first" disclosures strip;
+  - the brand ranking is now a dot-and-whisker chart with **95% Wilson intervals computed from the published counts**; orange marks brands whose whole interval lies above the overall share;
+  - a new **model agreement matrix** (stored RoBERTa vs live VADER on the same 6,000 tweets) from the published aggregate, labelled as agreement, not accuracy.
+- **Model evaluation → "Validation protocol":** a status card with protocol steps beside a batch-composition bar for `twcs_batch_20261130`: 268 random (representative) · 182 enriched (diagnostic) · 50 pilot (excluded). These are the batch facts verified in Phase 3 step 2. Metrics still render only when a complete evaluation report exists.
+- **About → "Product architecture":** an interactive architecture diagram with a keyboard-accessible stage selector. It marks LOCAL vs PUBLIC zones with the public export as the privacy boundary; the selected stage shows what it does and its code modules.
+- Verified: the three pages in light, dark and mobile with 0 exceptions, 0 overflow and 0 external requests.
+- Tests: 84 passed.

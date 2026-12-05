@@ -1,11 +1,14 @@
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 import ui
 from common import runtime
+from sentiment_agent.evaluation.metrics import wilson_ci
 
 ui.page_header("Real-data insights", "Model predictions on a random sample of real customer-support tweets (2017).",
+               display="Research|intelligence",
                source="real", badges=(ui.PREDICTION_BADGE,))
 rt = runtime()
 s = rt.json_artifact("twcs_research_summary.json")
@@ -29,17 +32,46 @@ ui.kpi_row([
     {"label": "Brands", "value": f"{len(s['by_brand'])}", "context": "with at least 40 messages", "tone": "accent"},
 ], key="research")
 
-# ---------------------------------------------------------------- methodology + disclosures
-a, b = st.columns(2, gap="medium")
-with ui.card("method", "Method", "How these numbers were produced.", container=a):
-    ui.detail_list([
-        ("Dataset", s.get("dataset", "TWCS")), ("Licence", s.get("licence", "CC BY-NC-SA 4.0")),
-        ("Sample", s["sample"]["design"]), ("Messages", f"{n_scored:,} scored of {s['sample']['n_loaded']:,} sampled"),
-        ("Model", model.get("model_name", "?")), ("Rules", model.get("rule_version", "?")),
-        ("Scored", str(model.get("finished_at", "?"))),
-        ("Intervals", "95% Wilson intervals for sampling error"),
-    ])
-with ui.card("limits", "Disclosures and limitations", "Read these before drawing conclusions.", container=b):
+# ---------------------------------------------------------------- spec sheet | evidence
+spec, evidence = st.columns([2, 5], gap="medium")
+with spec:
+    with st.container(key="lab-panel-spec"):
+        st.html('<div class="lab-label"><span><b>[SPEC]</b>Method sheet</span></div>')
+        ui.detail_list([
+            ("Dataset", s.get("dataset", "TWCS")), ("Licence", s.get("licence", "CC BY-NC-SA 4.0")),
+            ("Sample", s["sample"]["design"]), ("Messages", f"{n_scored:,} scored of {s['sample']['n_loaded']:,}"),
+            ("Model", model.get("model_name", "?")), ("Rules", model.get("rule_version", "?")),
+            ("Scored", str(model.get("finished_at", "?"))), ("Intervals", "95% Wilson, sampling error only"),
+            ("Suppressed", f"cells under {(s.get('suppression') or {}).get('min_cell_n', 30)} messages"),
+        ], stacked=True)
+with evidence:
+    d = dist.reset_index()
+    d["Sentiment"] = d["category"].map(ui.pretty)
+    fig = px.bar(d, x="Sentiment", y="share", color="Sentiment", color_discrete_map=colors,
+                 category_orders={"Sentiment": ui.SENTIMENT_LABEL_ORDER},
+                 error_y=d["ci95_high"] - d["share"], error_y_minus=d["share"] - d["ci95_low"],
+                 text=d["share"].map("{:.0%}".format), custom_data=["ci95_low", "ci95_high", "count"])
+    fig.update_traces(textposition="outside", cliponaxis=False,
+                      hovertemplate="%{x}: %{y:.1%} (95% CI %{customdata[0]:.1%}–%{customdata[1]:.1%}, "
+                                    "n=%{customdata[2]:,})<extra></extra>")
+    ui.chart_card("dist", "Predicted sentiment", "Share of the 6,000 sampled messages in each category, with 95% "
+                  "intervals for sampling error.",
+                  ui.style(fig, legend=False, height=300).update_yaxes(tickformat=".0%")
+                  .update_xaxes(tickvals=ui.SENTIMENT_LABEL_ORDER,
+                                ticktext=["Positive", "Neutral", "Negative", "Highly<br>unsatisfied"]))
+    daily = pd.DataFrame(s.get("daily") or [])
+    if not daily.empty:
+        daily["day"] = pd.to_datetime(daily["day"])
+        daily = daily[daily["n"] >= 30]
+        fig = px.line(daily, x="day", y="dissatisfied", markers=True, color_discrete_sequence=[pal["accent"]],
+                      custom_data=["n"], labels={"day": "Day", "dissatisfied": "Dissatisfied share"})
+        fig.update_traces(hovertemplate="%{x|%d %b %Y}: %{y:.0%} (n=%{customdata[0]})<extra></extra>")
+        ui.chart_card("daily", "Dissatisfied share per day",
+                      "Days with at least 30 sampled messages only, so single days with few messages don't dominate.",
+                      ui.style(fig, legend=False, height=260).update_yaxes(tickformat=".0%"))
+
+with st.container(key="lab-panel-limits"):
+    st.html('<div class="lab-label"><span><b>[READ FIRST]</b>Disclosures and limitations</span></div>')
     ui.insights([
         "These are **model predictions, not human labels**. Accuracy is unknown until the human-labelled evaluation is "
         "complete (see Model evaluation).",
@@ -52,50 +84,35 @@ with ui.card("limits", "Disclosures and limitations", "Read these before drawing
         "**No tweet text, IDs or authors** are published: only the aggregates in this page.",
     ])
 
-# ---------------------------------------------------------------- distribution + daily
-c1, c2 = st.columns([2, 3], gap="medium")
-d = dist.reset_index()
-d["Sentiment"] = d["category"].map(ui.pretty)
-fig = px.bar(d, x="Sentiment", y="share", color="Sentiment", color_discrete_map=colors,
-             category_orders={"Sentiment": ui.SENTIMENT_LABEL_ORDER},
-             error_y=d["ci95_high"] - d["share"], error_y_minus=d["share"] - d["ci95_low"],
-             text=d["share"].map("{:.0%}".format), custom_data=["ci95_low", "ci95_high", "count"])
-fig.update_traces(textposition="outside", cliponaxis=False, hovertemplate="%{x}: %{y:.1%} (95% CI %{customdata[0]:.1%}–"
-                                                        "%{customdata[1]:.1%}, n=%{customdata[2]:,})<extra></extra>")
-ui.chart_card("dist", "Predicted sentiment", "Share of the 6,000 sampled messages in each category, with 95% "
-              "intervals for sampling error.", ui.style(fig, legend=False, height=320).update_yaxes(tickformat=".0%")
-              .update_xaxes(tickvals=ui.SENTIMENT_LABEL_ORDER,
-                            ticktext=["Positive", "Neutral", "Negative", "Highly<br>unsatisfied"]),
-              container=c1)
-
-daily = pd.DataFrame(s.get("daily") or [])
-if not daily.empty:
-    daily["day"] = pd.to_datetime(daily["day"])
-    daily = daily[daily["n"] >= 30]
-    fig = px.line(daily, x="day", y="dissatisfied", markers=True, color_discrete_sequence=[pal["accent"]],
-                  custom_data=["n"], labels={"day": "Day", "dissatisfied": "Dissatisfied share"})
-    fig.update_traces(hovertemplate="%{x|%d %b %Y}: %{y:.0%} (n=%{customdata[0]})<extra></extra>")
-    ui.chart_card("daily", "Dissatisfied share per day",
-                  "Days with at least 30 sampled messages only, so single days with few messages don't dominate.",
-                  ui.style(fig, legend=False, height=320).update_yaxes(tickformat=".0%"), container=c2)
-
-# ---------------------------------------------------------------- brands
+# ---------------------------------------------------------------- brands: share with 95% Wilson intervals
 br = pd.DataFrame(s["by_brand"])
-with ui.card("brands", "Dissatisfied share by brand",
-             "Predicted share of each brand's messages that are negative or highly unsatisfied (n = messages). "
-             "Raise the minimum for steadier estimates."):
+br["dissatisfied"] = br["negative"] + br["highly_unsatisfied"]
+ci = br.apply(lambda r: wilson_ci(int(r["dissatisfied"]), int(r["total"])), axis=1)
+br["lo"], br["hi"] = [c[0] for c in ci], [c[1] for c in ci]
+with ui.card("brands", "Brand ranking · dissatisfied share with 95% intervals",
+             "Dots are each brand's predicted dissatisfied share; whiskers are 95% Wilson intervals computed from the "
+             "published counts. Overlapping whiskers mean the ranking between those brands is not settled."):
     n_min = st.slider("Minimum messages per brand", 40, 300, 80, step=20)
     sel = br[br["total"] >= n_min].sort_values("dissatisfied_share")
-    fig = px.bar(sel, x="dissatisfied_share", y="brand", orientation="h", color_discrete_sequence=[pal["accent"]],
-                 text=sel.apply(lambda r: f"{r['dissatisfied_share']:.0%} · n={int(r['total'])}", axis=1),
-                 labels={"dissatisfied_share": "Dissatisfied share", "brand": ""})
-    fig.update_traces(textposition="outside", cliponaxis=False,
-                      hovertemplate="%{y}: %{x:.0%}<extra></extra>")
-    st.caption(f"{len(sel)} brands shown")
-    ui.chart(ui.style(fig, legend=False, height=max(320, 24 * len(sel))).update_xaxes(tickformat=".0%", range=[0, 1.1]))
+    overall = float(dist.loc[["negative", "highly_unsatisfied"], "share"].sum())
+    fig = go.Figure()
+    fig.add_scatter(x=sel["dissatisfied_share"], y=sel["brand"], mode="markers",
+                    marker=dict(size=9, color=[pal["signal"] if lo > overall else pal["accent"] for lo in sel["lo"]],
+                                symbol="square"),
+                    error_x=dict(type="data", symmetric=False, array=sel["hi"] - sel["dissatisfied_share"],
+                                 arrayminus=sel["dissatisfied_share"] - sel["lo"], color=pal["muted"], thickness=1.5,
+                                 width=0),
+                    customdata=sel[["total", "lo", "hi"]].values.tolist(),
+                    hovertemplate="%{y}: %{x:.0%} (95% CI %{customdata[1]:.0%}–%{customdata[2]:.0%}, "
+                                  "n=%{customdata[0]})<extra></extra>")
+    fig.add_vline(x=overall, line_dash="dot", line_color=pal["muted"],
+                  annotation_text=f"all messages {overall:.0%}", annotation_position="bottom right")
+    st.caption(f"{len(sel)} brands shown. Orange: the whole interval lies above the overall share.")
+    ui.chart(ui.style(fig, legend=False, height=max(320, 24 * len(sel)), x="Dissatisfied share")
+             .update_xaxes(tickformat=".0%", range=[0, 1]).update_yaxes(showgrid=False))
 
 # ---------------------------------------------------------------- signals + hour
-e, f = st.columns(2, gap="medium")
+e, f, g = st.columns(3, gap="medium")
 sig = pd.Series(s["dissatisfaction_signal_counts"]).sort_values()
 sig.index = [ui.SIGNAL_NAMES.get(i, i) for i in sig.index]
 fig = px.bar(x=sig.values, y=sig.index, orientation="h", text=sig.values, color_discrete_sequence=[pal["accent"]],
@@ -110,3 +127,17 @@ fig = px.line(x=hr.index, y=hr.values, markers=True, color_discrete_sequence=[pa
 ui.chart_card("hours", "Dissatisfied share by hour (UTC)",
               "Hour the message was posted, in UTC. Not adjusted for customers' time zones.",
               ui.style(fig, x="Hour (UTC)", legend=False, height=320).update_yaxes(tickformat=".0%"), container=f)
+
+agree = s.get("vader_agreement") or {}
+if agree.get("matrix_reference_rows"):
+    m = pd.DataFrame(agree["matrix_reference_rows"]).T.reindex(index=ui.SENTIMENT_ORDER, columns=ui.SENTIMENT_ORDER)
+    short = ["Pos", "Neu", "Neg", "HU"]
+    fig = go.Figure(go.Heatmap(z=m.values, x=short, y=short, text=m.values, texttemplate="%{text}",
+                               colorscale=[[0, ui.palette()["sequential"][0]], [1, pal["signal"]]], showscale=False,
+                               xgap=2, ygap=2,
+                               hovertemplate="RoBERTa %{y} → VADER %{x}: %{z} messages<extra></extra>"))
+    ui.chart_card("agreement", "Model agreement matrix",
+                  f"Rows: stored RoBERTa result; columns: live VADER result, on the same {agree['n']:,} tweets. "
+                  f"Same 3-class label on {agree['three_class']:.0%}. Agreement between models, not accuracy.",
+                  ui.style(fig, legend=False, height=300, x="VADER (live)", y="RoBERTa (stored)")
+                  .update_yaxes(autorange="reversed", showgrid=False), container=g)

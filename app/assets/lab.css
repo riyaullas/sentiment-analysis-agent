@@ -309,3 +309,32 @@ html[data-sa-theme="dark"] {
   .lab-timeline { grid-template-columns: 1fr; border-top: 0; border-left: 2px solid var(--lab-ink); margin-left: 6px; }
   .lab-timeline li { padding: 2px 0 12px 18px; } .lab-timeline li::before { top: 3px; left: -7px; }
 }
+
+/* ---------------- evaluation: batch composition bar */
+.lab-batch { display: flex; gap: 3px; margin: 10px 0 12px 0; min-height: 64px; }
+.lab-batch span { display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; min-width: 112px;
+                  font-family: var(--lab-mono); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.lab-batch b { font-family: var(--lab-display); font-size: 1.5rem; letter-spacing: -0.03em; text-transform: none; line-height: 1; }
+.lab-batch .rep { background: var(--lab-ink); color: var(--lab-canvas); }
+.lab-batch .diag { background: var(--lab-neu); color: #141414; }
+.lab-batch .pilot { background: repeating-linear-gradient(45deg, var(--lab-signal-soft), var(--lab-signal-soft) 6px, transparent 6px, transparent 12px);
+                    border: 1px dashed var(--lab-signal); color: var(--lab-signal-ink); }
+@media (max-width: 640px) { .lab-batch { flex-direction: column; } .lab-batch span { flex: none !important; } }
+
+/* ---------------- About: interactive architecture */
+.lab-arch { position: relative; display: flex; align-items: stretch; gap: 6px; flex-wrap: nowrap; padding-top: 26px; margin: 10px 0 14px 0; }
+.lab-zone-label { position: absolute; top: 0; font-family: var(--lab-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--lab-ink-3); }
+.lab-zone-label.local { left: 0; } .lab-zone-label.public { right: 0; color: var(--lab-signal-ink); }
+.lab-node { flex: 1 1 0; min-width: 0; border: 1px solid var(--lab-grid); background: var(--lab-canvas); padding: 10px;
+            display: flex; flex-direction: column; gap: 4px; transition: border-color .15s ease, transform .15s ease; }
+.lab-node i { font-style: normal; font-family: var(--lab-mono); font-size: 0.58rem; letter-spacing: 0.14em; color: var(--lab-ink-3); }
+.lab-node b { font-family: var(--lab-display); font-weight: 750; font-size: 0.98rem; color: var(--lab-ink); }
+.lab-node span { font-size: 0.78rem; color: var(--lab-ink-3); line-height: 1.4; }
+.lab-node.boundary { border: 1px dashed var(--lab-signal); }
+.lab-node.boundary i, .lab-node.public i { color: var(--lab-signal-ink); }
+.lab-node.active { border: 2px solid var(--lab-signal); background: var(--lab-signal-soft); transform: translateY(-2px);
+                   box-shadow: 4px 4px 0 var(--lab-ink); }
+.lab-arrow { align-self: center; font-family: var(--lab-mono); color: var(--lab-ink-3); }
+@media (max-width: 900px) { .lab-arch { flex-direction: column; } .lab-arrow { transform: rotate(90deg); align-self: flex-start; margin-left: 20px; }
+                            .lab-zone-label.public { right: auto; left: 180px; } }
+@media (prefers-reduced-motion: reduce) { .lab-node { transition: none; } .lab-node.active { transform: none; } }
