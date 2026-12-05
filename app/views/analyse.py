@@ -5,6 +5,7 @@ import streamlit as st
 import ui
 from common import demo_vader_agreement, engine, runtime, tickets
 from lab.core3d import sentinel_core
+from sentiment_agent.sentiment.dissatisfaction import needs_review, rule_signals
 from sentiment_agent.sentiment.engine import RULE_VERSION
 
 rt = runtime()
@@ -79,7 +80,7 @@ def _show_core(shares: dict, state: str, key: str, label: str) -> None:
 if st.session_state.get(MIX):
     idle_shares, idle_label = st.session_state[MIX], "ring = your last analysis"
 else:
-    demo = tickets()["sentiment"].value_counts(normalize=True)
+    demo = tickets().query("has_feedback")["sentiment"].value_counts(normalize=True)
     idle_shares, idle_label = {k: float(demo.get(k, 0)) for k in ui.SENTIMENT_ORDER}, "ring = demo ticket mix"
 
 if not run:
@@ -109,14 +110,20 @@ else:
         f'<div class="lab-readout{" alert" if c == "highly_unsatisfied" and counts[c] else ""}">'
         f'<div class="k">{ui.esc(ui.pretty(c))}</div><div class="v">{counts[c]}</div>'
         f'<div class="c">of {len(res)} message(s)</div></div>' for c in ui.SENTIMENT_ORDER) + "</div>")
-    st.caption(f"Scored in {elapsed * 1000:.0f} ms with {eng.model_name}.")
+    reviews = [needs_review(r.model_label, r.text, eng.min_signals) for r in res]
+    n_review = sum(bool(x) for x in reviews)
+    st.caption(f"Scored in {elapsed * 1000:.0f} ms with {eng.model_name}."
+               + (f" {n_review} message(s) flagged **Needs review**: the model did not rate them negative, but the "
+                  "text carries dissatisfaction signals." if n_review else ""))
 
     for row_start in range(0, len(res), 2):
         cols = st.columns(2, gap="medium")
-        for col, (i, r) in zip(cols, list(enumerate(res, start=1))[row_start:row_start + 2]):
+        for col, (i, r), review in zip(cols, list(enumerate(res, start=1))[row_start:row_start + 2],
+                                       reviews[row_start:row_start + 2]):
             with ui.card(f"result-{i}", container=col):
                 head = st.columns([3, 2], vertical_alignment="center")
-                head[0].markdown(f"**MESSAGE {i:02d}** · {ui.sentiment_badge(r.category)}")
+                head[0].markdown(f"**MESSAGE {i:02d}** · {ui.sentiment_badge(r.category)}"
+                                 + (" :orange-badge[Needs review]" if review else ""))
                 head[1].caption(f"lexicon score {r.confidence:.2f}" if lexicon else f"confidence {r.confidence:.2f}")
                 st.text(r.text)   # visitor input is shown as plain text, never rendered as markdown/HTML
                 st.caption("Lexicon scores (pseudo-probabilities, not calibrated)" if lexicon else "Model probabilities")
@@ -125,8 +132,15 @@ else:
                 why = ([f"The VADER lexicon rates this text **{ui.pretty(r.model_label)}** (compound score rule, ±0.05)."]
                        if lexicon else
                        [f"The model's most likely class is **{ui.pretty(r.model_label)}** ({r.confidence:.2f})."])
-                if r.model_label != "negative":
-                    why.append("Dissatisfaction signals are only checked when the model predicts negative.")
+                if review:
+                    why.append(f"But **{len(review)}** dissatisfaction signals are present in the text. The rules "
+                               "escalate only texts the model rates negative, so the label stays as it is; the "
+                               "disagreement is flagged **Needs review** for a person to read.")
+                elif r.model_label != "negative":
+                    found = rule_signals(r.text)
+                    why.append("No dissatisfaction signals in the text." if not found else
+                               f"{len(found)} signal is present ({ui.signals_text(found)}); the rules escalate only "
+                               f"texts the model rates negative, and {eng.min_signals} are needed to flag a review.")
                 elif r.category == "highly_unsatisfied":
                     why.append(f"**{r.dissatisfaction_score}** signals fired (at least {eng.min_signals} needed), so "
                                "it was escalated to **Highly unsatisfied**.")
@@ -134,6 +148,6 @@ else:
                     why.append(f"**{r.dissatisfaction_score}** signal{'s' if r.dissatisfaction_score != 1 else ''} "
                                f"fired; {eng.min_signals} are needed to escalate, so it stays **Negative**.")
                 ui.insights(why)
-                if r.reasons:
-                    st.markdown(ui.signal_chips(r.reasons))
+                if r.reasons or review:
+                    st.markdown(ui.signal_chips(r.reasons or review))
     st.caption(f"Analysed with {eng.model_name} · {RULE_VERSION}. Predictions are not human-verified.")

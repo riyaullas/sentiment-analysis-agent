@@ -40,7 +40,8 @@ def test_end_to_end_ingest_score_analytics(tmp_settings, fake_backend):
     db = Database(tmp_settings.path("database"))
     df = Q.load_ticket_sentiment(db)
     assert len(df) == 200 and df["sentiment"].notna().all()
-    assert set(df["sentiment"]) <= set(Q.SENTIMENT_ORDER)
+    assert set(df["sentiment"]) <= set(Q.SENTIMENT_ORDER) | {Q.NO_FEEDBACK}
+    assert set(df.loc[df["has_feedback"], "sentiment"]) <= set(Q.SENTIMENT_ORDER)
     k = Q.kpis(df)
     assert 0 <= k["dissatisfied_share"] <= 1
     summary, labels = Q.recurring_issues(df, n_clusters=6)

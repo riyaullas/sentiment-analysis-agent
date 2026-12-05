@@ -18,8 +18,10 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 
 SENTIMENT_ORDER = ["positive", "neutral", "negative", "highly_unsatisfied"]
 LABEL_NAMES = {"positive": "Positive", "neutral": "Neutral", "negative": "Negative",
-               "highly_unsatisfied": "Highly unsatisfied"}
+               "highly_unsatisfied": "Highly unsatisfied", "no_feedback": "No customer feedback"}
 SENTIMENT_LABEL_ORDER = [LABEL_NAMES[s] for s in SENTIMENT_ORDER]
+# charts that show every ticket (not only those with feedback) append this last, in a muted colour
+ALL_TICKETS_LABEL_ORDER = SENTIMENT_LABEL_ORDER + [LABEL_NAMES["no_feedback"]]
 
 # Intelligence Lab palette (docs/design/intelligence_lab_proposal.md): orange means "needs attention", so it marks
 # highly unsatisfied; the other sentiments differ in lightness. Values mirror app/lab/__init__.py and the
@@ -155,8 +157,10 @@ def pretty(cat: str) -> str:
 
 
 def sentiment_colors() -> dict:
-    """Colour map keyed by display label (e.g. 'Highly unsatisfied')."""
-    return {LABEL_NAMES[k]: v for k, v in palette()["sentiment"].items()}
+    """Colour map keyed by display label (e.g. 'Highly unsatisfied'), plus a muted colour for tickets without
+    customer feedback (no customer sentiment)."""
+    p = palette()
+    return {**{LABEL_NAMES[k]: v for k, v in p["sentiment"].items()}, LABEL_NAMES["no_feedback"]: p["sequential"][1]}
 
 
 def signals_text(reasons) -> str:
@@ -404,6 +408,7 @@ def ticket_detail(t: pd.Series, *, key: str = "ticket", stacked: bool = False) -
     stacked=True puts the facts under the text, for narrow placements such as a side panel."""
     with card(f"detail-{key}", accent=True):
         st.markdown(f"#### {t['number']} · {t['short_description']}")
+        has_fb = bool(t.get("has_feedback", isinstance(t.get("customer_comment"), str)))
         st.markdown(" ".join([sentiment_badge(t["sentiment"]), f":gray-badge[{t['priority']}]", f":gray-badge[{t['state']}]",
                               ":red-badge[SLA breached]" if t["sla_breached"] else ":green-badge[SLA met]",
                               f":gray-badge[Reopened ×{int(t['reopen_count'])}]" if t["reopen_count"] else ""]))
@@ -416,17 +421,26 @@ def ticket_detail(t: pd.Series, *, key: str = "ticket", stacked: bool = False) -
             if isinstance(t.get("customer_comment"), str):
                 quote(t["customer_comment"], meta=f"Received {_fmt_time(t.get('customer_comment_at'))}")
             else:
-                st.markdown("_No customer comment; sentiment comes from the ticket description._")
+                st.markdown("_No customer comment, so there is no customer sentiment for this ticket. The model's "
+                            "reading of the problem description is shown as issue tone; it is not counted as "
+                            "customer dissatisfaction._")
+            review = str(t.get("review_signals") or "")
+            if review:
+                st.warning(f"**Needs review.** The model rated this comment {pretty(t['model_label']).lower()}, but "
+                           f"{len(review.split(','))} dissatisfaction signals are present: {signals_text(review)}. "
+                           "The label is unchanged; a person should read the comment.", icon=":material/rule:")
         with right:
             detail_list([
                 ("Opened", _fmt_time(t["opened_at"])),
                 ("Category", f"{t['category']} · {t.get('subcategory', '') or ''}".strip(" ·")),
                 ("Team", t["assignment_group"]), ("Agent", t["assigned_to"]),
-                ("Model label", f"{pretty(t['model_label'])} (confidence {t['confidence']:.2f})"),
-                ("Scored text", str(t["sentiment_field"]).replace("_", " ")),
+                *([("Model label", f"{pretty(t['model_label'])} (confidence {t['confidence']:.2f})"),
+                   ("Scored text", "customer comment")] if has_fb else
+                  [("Issue tone", f"{pretty(t.get('issue_tone') or t['model_label'])} (problem description, "
+                                  "not customer sentiment)")]),
             ])
             st.caption("Dissatisfaction signals")
-            st.markdown(signal_chips(t["reasons"]))
+            st.markdown(signal_chips(t["reasons"]) if has_fb else "— (no customer comment)")
 
 
 def empty_state(key: str, title: str, body: str, *, icon: str = ":material/hourglass_top:") -> None:

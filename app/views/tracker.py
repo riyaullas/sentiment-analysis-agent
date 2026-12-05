@@ -66,9 +66,16 @@ with work:
         groups = c[1].multiselect("Assignment group", sorted(df["assignment_group"].dropna().unique()))
         prios = c[2].multiselect("Priority", sorted(df["priority"].dropna().unique()))
         sort = c[3].selectbox("Sort by", list(SORTS))
-        only_open = st.toggle("Open tickets only", value=False)
+        t1, t2 = st.columns(2)
+        only_open = t1.toggle("Open tickets only", value=False)
+        n_review = int(df["needs_review"].sum())
+        with_review = t2.toggle(f"Include comments flagged for review ({n_review})", value=False,
+                                disabled=n_review == 0,
+                                help="Comments the model did not rate negative although at least 2 dissatisfaction "
+                                     "signals are present. Their label is unchanged; they need a person to read them. "
+                                     + ("None in the demo data." if n_review == 0 else ""))
 
-    view = df[df["sentiment"].isin(cats)]
+    view = df[df["sentiment"].isin(cats) | (with_review & df["needs_review"])]
     if only_open:
         view = view[view["is_open"]]
     if groups:
@@ -89,7 +96,9 @@ with work:
          "context": top_group.index[0] if len(top_group) else "no tickets", "tone": "accent"},
         {"label": "Oldest open", "value": (f"{(newest - oldest).days} days" if pd.notna(oldest) else "—"),
          "context": oldest.strftime("opened %d %b %Y") if pd.notna(oldest) else "none open", "tone": "accent",
-         "help": "Age relative to the newest ticket in the demo data."},
+         "help": "Age relative to the newest ticket in the demo data. The synthetic generator leaves some tickets "
+                 "open at random regardless of age, so very old open tickets are an artefact of the demo data, "
+                 "not a realistic backlog."},
     ], key="tracker")
 
     if view.empty:

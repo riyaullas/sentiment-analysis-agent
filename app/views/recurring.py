@@ -15,7 +15,8 @@ with st.expander("How the groups are made, and what they are not", icon=":materi
                 "A group is a **lead for investigation, not a verified root cause**: the keywords describe what the "
                 "tickets have in common, and a problem manager must confirm the cause.  \n"
                 "**Flags:** *High volume* means the group is in the top quarter by size. *High dissatisfaction* "
-                "means a dissatisfied share at least 10 points above all tickets. *Sharp peak* means at least 40% "
+                "means a dissatisfied share at least 10 points above all tickets (shares count tickets with a customer "
+                "comment only). *Sharp peak* means at least 40% "
                 "of the group's tickets arrived in a single week.")
     n = st.slider("Number of groups (advanced)", 6, 20, 12,
                   help="More groups give narrower, smaller themes; fewer give broader ones.")
@@ -124,7 +125,7 @@ table = pd.DataFrame({
     "Flags": s["flags"].map(lambda f: ", ".join(x.split("[")[1].rstrip("]") for x in f) or "—"),
 })
 with ui.card("all", "All groups", "Sorted by size. The bar shows the share of each group's tickets that are "
-                                  f"dissatisfied (all tickets: {overall:.0%})."):
+                                  f"dissatisfied (all tickets with feedback: {overall:.0%})."):
     st.dataframe(table, hide_index=True, width="stretch",
                  column_config={
                      "Group": st.column_config.TextColumn(width=70, pinned=True),
@@ -152,9 +153,10 @@ a, b = st.columns([3, 2], gap="medium")
 wk = sub.groupby(["week", "sentiment"]).size().reset_index(name="tickets")
 wk["Sentiment"] = wk["sentiment"].map(ui.pretty)
 fig = px.bar(wk, x="week", y="tickets", color="Sentiment", color_discrete_map=colors,
-             category_orders={"Sentiment": ui.SENTIMENT_LABEL_ORDER}, labels={"week": "Week", "tickets": "Tickets"})
+             category_orders={"Sentiment": ui.ALL_TICKETS_LABEL_ORDER}, labels={"week": "Week", "tickets": "Tickets"})
 ui.chart_card("group-weekly", f"Group #{pick}: tickets per week",
-              f"{len(sub):,} tickets. A tall single week suggests an incident rather than a slow-burning problem.",
+              f"{len(sub):,} tickets, {int(sub['has_feedback'].sum()):,} with a customer comment (coloured by its "
+              "sentiment). A tall single week suggests an incident rather than a slow-burning problem.",
               ui.style(fig, y="Tickets", height=300).update_layout(barmode="stack"), container=a)
 cat = sub["category"].value_counts().reset_index()
 cat.columns = ["Category", "Tickets"]

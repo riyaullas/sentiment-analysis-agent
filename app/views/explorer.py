@@ -22,7 +22,7 @@ with ui.card("filters"):
                       icon=":material/search:")
     c = st.columns(5, vertical_alignment="bottom")
     cat = c[0].multiselect("Category", sorted(df["category"].unique()), key="ex_cat")
-    sen = c[1].multiselect("Sentiment", Q.SENTIMENT_ORDER, format_func=ui.pretty, key="ex_sen")
+    sen = c[1].multiselect("Sentiment", Q.SENTIMENT_ORDER + [Q.NO_FEEDBACK], format_func=ui.pretty, key="ex_sen")
     state = c[2].multiselect("State", sorted(df["state"].dropna().unique()), key="ex_state")
     prio = c[3].multiselect("Priority", sorted(df["priority"].dropna().unique()), key="ex_prio")
     team = c[4].multiselect("Team", sorted(df["assignment_group"].dropna().unique()), key="ex_team")
@@ -53,7 +53,7 @@ if v.empty:
 table = pd.DataFrame({
     "Ticket": v["number"], "Opened": v["opened_at"], "Summary": v["short_description"], "Category": v["category"],
     "Priority": v["priority"], "State": v["state"], "Sentiment": v["sentiment"].map(ui.pretty),
-    "Confidence": v["confidence"],
+    "Confidence": v["confidence"].where(v["has_feedback"]),   # blank: no customer comment was scored
 })
 left, right = st.columns([3, 2], gap="medium")
 with ui.card("results", "Tickets", "Newest first. Select a row to open it.", container=left):
@@ -70,7 +70,8 @@ with ui.card("results", "Tickets", "Newest first. Select a row to open it.", con
             "Opened": st.column_config.DatetimeColumn(format="DD MMM YYYY", width=105),
             "Category": st.column_config.TextColumn(width=95),
             "Confidence": st.column_config.NumberColumn(format="%.2f", width=95,
-                                                        help="Model's probability for its predicted class."),
+                                                        help="Model's probability for its predicted class. Blank "
+                                                             "when the ticket has no customer comment."),
         })
 rows = event.selection.rows if event and event.selection else []
 with right:

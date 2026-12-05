@@ -419,3 +419,14 @@
   - accuracy still needs human annotation.
 - The About page's privacy line now says "no third-party requests from the app's code" and mentions the platform's own telemetry.
 - No changes to analytics, datasets, models or the evaluation method.
+
+## 2026-12-05: Phase 5 functional audit, group 1 (honest analytics)
+- **Audit:** `docs/PHASE5_FUNCTIONAL_AUDIT.md`. Confirmed bugs, weaknesses, feasibility and a prioritised roadmap, with reproducible examples.
+  - Root cause of "This is my third complaint. Resolve ASAP." showing as Positive: VADER scores "resolve" at +1.6, outweighing "complaint" at −1.2. The rule layer then discards its escalation and urgency signals because the model did not say negative.
+- **Group 1 implemented** (branch `feature/phase5-honest-analytics`; no prediction, model, rule or dataset changes):
+  - **Customer sentiment needs a customer comment.** The 113 tickets without one were being scored on their problem description, and 94% came out "dissatisfied".
+    - They are now `no_feedback` with a separate `issue_tone`, and every dissatisfaction share uses the 887 tickets with feedback as its denominator.
+    - Overview "Dissatisfied" 55% → 50%. Highly unsatisfied 277 → 269. Open highly unsatisfied 27 → 26. The same 3 anomaly weeks are flagged.
+  - **Synthetic-data honesty.** The SLA and reopen findings say the association is built into the generator. Median resolution is reported with the count of open tickets it excludes. Open-ticket ages are explained as a generator artefact.
+  - **Needs review.** Text signals are checked on every message. When the model is not negative but at least 2 signals fire, the message is flagged for a person; the label is never changed. Shown on Analyse text, in the case file and as a tracker option (0 demo comments qualify).
+- **Tests:** 92 passed (8 new; 3 updated for the new `no_feedback` contract). The local smoke test passes: 9/9 pages, 0 exceptions, 0 external requests, no overflow at 375 px, theme persists.

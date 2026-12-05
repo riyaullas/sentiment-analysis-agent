@@ -61,7 +61,8 @@ ui.kpi_row([
     {"label": f"{period_label}s shown", "value": f"{len(series)}", "context": f"{start:%d %b} – {end:%d %b %Y}",
      "tone": "accent"},
     {"label": "Tickets in period", "value": f"{len(view):,}",
-     "context": f"{view['is_dissatisfied'].mean():.0%} dissatisfied", "tone": "accent"},
+     "context": f"{view['is_dissatisfied'].mean():.0%} of {int(view['has_feedback'].sum()):,} with feedback "
+                f"dissatisfied", "tone": "accent"},
     {"label": "Anomalous weeks", "value": f"{len(an)}", "context": "robust z-score > 2", "tone": "negative",
      "help": "Weeks whose count of dissatisfied tickets is more than 2 robust standard deviations above the median "
              "week of the whole period."},
@@ -83,7 +84,7 @@ overall = view["is_dissatisfied"].mean()
 fig.add_hline(y=overall, line_dash="dot", line_color=pal["muted"],
               annotation_text=f"period average {overall:.0%}", annotation_position="top left")
 ui.chart_card("share", f"Dissatisfied share per {period_label.lower()}",
-              "Share of tickets predicted negative or highly unsatisfied. "
+              "Share of tickets with a customer comment whose comment is predicted negative or highly unsatisfied. "
               + ("Ringed points are anomalous weeks: unusually many dissatisfied tickets by count, so busy weeks can be "
                  "flagged without the highest share." if grain == "Weekly" else
                  "Anomalies are detected per week; switch to Weekly to see them."),
@@ -98,7 +99,9 @@ long = series.melt(id_vars="period", value_vars=Q.SENTIMENT_ORDER, var_name="sen
 long["Sentiment"] = long["sentiment"].map(ui.pretty)
 fig = px.bar(long, x="period", y="tickets", color="Sentiment", color_discrete_map=colors,
              category_orders={"Sentiment": ui.SENTIMENT_LABEL_ORDER}, labels={"period": period_label, "tickets": "Tickets"})
-ui.chart_card("volume", f"Tickets per {period_label.lower()}", "Volume, stacked by predicted sentiment.",
+ui.chart_card("volume", f"Tickets with feedback per {period_label.lower()}",
+              "Tickets with a customer comment, stacked by the comment's predicted sentiment. Tickets without a "
+              "comment have no customer sentiment and are not shown.",
               ui.style(fig, y="Tickets", height=300).update_layout(barmode="stack", bargap=0.15), container=a)
 long["share"] = long["tickets"] / long.groupby("period")["tickets"].transform("sum")
 fig = px.area(long, x="period", y="share", color="Sentiment", color_discrete_map=colors,
@@ -119,11 +122,12 @@ else:
         name, part = top_sub.index[0], top_sub.iloc[0]
         with ui.card(f"anomaly-{w['week']:%Y%m%d}", f"Week of {w['week']:%d %b %Y}",
                      f"Robust z-score {w['robust_z']:.1f}", container=col):
-            ui.insights([f"**{int(w['dissatisfied'])}** of {int(w['total'])} tickets dissatisfied "
-                         f"(**{w['dissatisfied_share']:.0%}**, period average {df['is_dissatisfied'].mean():.0%}).",
+            ui.insights([f"**{int(w['dissatisfied'])}** of {int(w['total'])} tickets with feedback dissatisfied "
+                         f"(**{w['dissatisfied_share']:.0%}**, period average "
+                         f"{df['is_dissatisfied'].mean():.0%}).",
                          f"**{name}** made up **{part:.0%}** of that week's tickets (usually {usual.get(name, 0):.0%}).",
-                         f"Volume was {int(w['total'])} tickets, against a median week of "
-                         f"{int(weekly_all['total'].median())}."])
+                         f"Volume was {int(w['all_tickets'])} tickets, against a median week of "
+                         f"{int(weekly_all['all_tickets'].median())}."])
 
 heat = view.groupby(["week", "category"]).size().reset_index(name="tickets")
 fig = px.density_heatmap(heat, x="week", y="category", z="tickets", histfunc="sum",

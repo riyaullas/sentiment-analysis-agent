@@ -63,3 +63,25 @@ def detect_signals(text: str, p_negative: float, strong_negative_prob: float = 0
         shouting=_shouting(t),
         exclamations=t.count("!") >= 3 or "?!" in t or "!?" in t,
     )
+
+
+# ---------------------------------------------------------------- review flag (display only; never changes a category)
+MODEL_SIGNALS = ("strong_negative",)   # derived from the model's probability, not from the text
+
+
+def rule_signals(text: str) -> list[str]:
+    """The text-based signals only (everything except strong_negative), checked on ANY text.
+
+    The engine applies the rule layer only to model-negative texts (rules v1.1). This helper lets the app show
+    when the text itself carries dissatisfaction signals that the model's label does not reflect."""
+    return [r for r in detect_signals(text, 0.0).reasons if r not in MODEL_SIGNALS]
+
+
+def needs_review(model_label: str, text: str, min_signals: int = 2) -> list[str]:
+    """Signals that disagree with a non-negative model label: returned when the model did NOT say negative but
+    at least `min_signals` text signals fired (the same threshold the rules use to escalate). Empty otherwise.
+    A review flag is a prompt for a human, not a prediction; it is not validated against human labels."""
+    if model_label == "negative":
+        return []
+    found = rule_signals(text)
+    return found if len(found) >= min_signals else []

@@ -139,7 +139,15 @@ with ui.card("limits", "Known limitations"):
         "**Highly unsatisfied** over-triggers on recurrence wording (\"still\", \"again\", waiting times). The human "
         "evaluation decides whether the rule layer is kept, not hand-tuning.",
         vader_line,
-        "Demo tickets are **synthetic**: their patterns, including the three incident waves, were designed in.",
+        "Demo tickets are **synthetic**: their patterns were designed in. That includes the three incident waves, "
+        "the higher dissatisfaction after SLA breaches, reopens and on high priority, and old tickets left open at "
+        "random. Associations with those fields show that the pipeline recovers them, not facts about customers.",
+        "**Customer sentiment needs a customer comment.** Tickets without one have no "
+        "customer sentiment and are left out of every dissatisfaction share; their description's tone is shown "
+        "separately as issue tone.",
+        "Dissatisfaction signals escalate only texts the model rates negative. When the model says positive or "
+        "neutral but at least 2 signals fire, the message is flagged **Needs review** instead; that flag is not "
+        "yet validated against human labels.",
         "TWCS covers **Oct–Dec 2017** Twitter support conversations only.",
         "No per-visitor rate limiting; text analysis is processed one request at a time per server.",
     ])
