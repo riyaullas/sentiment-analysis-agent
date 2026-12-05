@@ -391,3 +391,31 @@
   - page JS heap about 33 MB; server about 263 MB;
   - Recurring issues takes 7.8 s on its first visit (clustering, then cached).
 - Branch `feature/intelligence-lab`; `main` (`b1fe63a`) and production (`8f1a3a3`) untouched. Nothing merged or deployed.
+
+## 2026-12-05: Intelligence Lab merged and verified in production
+- `feature/intelligence-lab` was fast-forwarded into `main` (`8f1a3a3..8ca399b`) and pushed. Community Cloud redeployed `8ca399b`.
+- **Smoke test now works through the public URL.** `scripts/smoke_e2e.py` used to open the internal frame URL `/~/+/`, which answered HTTP 400 for a while after a wake-up and later answered 200 again.
+  - The script now opens the top-level URL, finds the app iframe, and runs every existing check inside it.
+  - It wakes a sleeping app, waits out the wrapper's loading screens, and prints diagnostics and saves a screenshot if the app never loads.
+  - It records which document made each cross-origin request. Locally, any cross-origin request still fails the run. On Community Cloud, the app frame must make none, except the two platform telemetry hosts, which are reported. Wrapper requests are reported separately.
+  - New assertion: Model evaluation must stay pending, with no accuracy figure, until human labels exist.
+  - New measurement, not asserted: the Sentinel Core frame rate.
+- **Production result** (commit `8ca399b`):
+  - all 9 pages pass;
+  - explorer search and Analyse text pass;
+  - theme switch and persistence pass;
+  - evaluation stays pending;
+  - no overflow at 375 px or at 390 px;
+  - 0 cross-origin requests from the app's code;
+  - first load 12.3–15.0 s with the app awake;
+  - core 45.7–60.7 fps at 0.6–0.76 ms per frame. One run measured during first render gave 10.7 fps.
+  - Local run: passes fully.
+  - Full details are in `docs/VERIFICATION.md` §10.
+- **Limitations documented:**
+  - the hosted page makes third-party requests through the platform (telemetry and the wrapper's analytics);
+  - the app sleeps after 12 hours, with about 45 s to wake;
+  - the first clustering visit takes about 8 s;
+  - the direct frame URL is unreliable;
+  - accuracy still needs human annotation.
+- The About page's privacy line now says "no third-party requests from the app's code" and mentions the platform's own telemetry.
+- No changes to analytics, datasets, models or the evaluation method.

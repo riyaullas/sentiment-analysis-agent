@@ -124,7 +124,8 @@ with ui.card("privacy", "Privacy", container=d):
     ui.insights([
         "Text entered in **Analyse text** is processed in memory and **not stored**.",
         "The hosted app ships **only aggregates** of real data: no tweet text, IDs or authors.",
-        "**No third-party requests**: no external fonts, scripts or analytics; usage statistics are disabled.",
+        "**No third-party requests from the app's code**: no external fonts, scripts or analytics, and usage statistics are "
+        "disabled in its config. The free hosting platform adds its own telemetry and analytics around the app.",
         "The theme preference is kept in your browser only.",
     ])
 _agree = (rt.json_artifact("twcs_research_summary.json") or {}).get("vader_agreement") or {}

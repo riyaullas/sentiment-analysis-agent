@@ -53,16 +53,19 @@ python scripts/smoke_e2e.py --url https://<your-app>.streamlit.app --out reports
 It fails if:
 - any of the 9 pages shows an exception, has no title, or is missing its charts or tables;
 - the Analyse text flow breaks, or visitor text is rendered as Markdown;
-- the browser makes **any request to another origin**;
+- the app makes **any request to another origin** (on Community Cloud, platform-injected telemetry and the wrapper page's own requests are reported separately and do not fail the run; see below);
+- Model evaluation shows an accuracy figure, or stops saying it is awaiting human labels;
 - explorer search doesn't narrow the results;
 - the theme switch doesn't apply or doesn't persist;
 - any page scrolls sideways at 375 px.
 
 Console 404s for `/<page>/_stcore/health` are Streamlit's own base-path probe when a sub-page URL is opened directly. They are harmless.
 
-**On Community Cloud, test the app frame:** `--url https://<app>.streamlit.app/~/+`. The top-level page is Community Cloud's wrapper, which embeds the app in an iframe at `/~/+/`. That base URL needs the trailing slash, which the script adds.
+**On Community Cloud, pass the public top-level URL** (`--url https://<app>.streamlit.app`). That page is Community Cloud's wrapper, which embeds the app in an iframe at `/~/+/`. The script finds the frame and runs every check inside it. It wakes a sleeping app with the platform's own button and waits out the loading screens; if the app never becomes ready, it exits with code 2, prints diagnostics (frames, visible text, last error) and saves `failure-<page>.png`. Don't use the frame URL itself: it answered HTTP 400 for a while after a wake-up on 2026-12-05. An old-style `.../~/+` argument is rewritten to the top-level URL.
 
-**Deployed result (2026-12-04, https://sentimentanalysisagent.streamlit.app):**
+**Production result (2026-12-05, commit `8ca399b`):** all checks pass, and the app's own code makes 0 cross-origin requests. The hosted page as a whole does make third-party requests through the platform (telemetry in the app frame, analytics in the wrapper). Details, measurements and platform limitations are in `docs/VERIFICATION.md` §10.
+
+**Earlier deployed result (2026-12-04, before the script told app and platform requests apart):**
 - All app checks pass: 9/9 pages, 0 exceptions; Analyse text on VADER; explorer search; theme switch and persistence; no overflow at 375 px; evaluation pending; no tweet text, handles or IDs on any page; no data files served over HTTP.
 - **The external-request check fails because of the platform, not the app:**
   - Inside the app frame, Streamlit's usage telemetry posts to `data.streamlit.io` and a Fivetran webhook. It sends page-view events with an anonymous ID, browser details and the page URL. It runs although `.streamlit/config.toml` sets `gatherUsageStats = false`, so the platform appears to override that setting.

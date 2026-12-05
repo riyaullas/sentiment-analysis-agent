@@ -121,3 +121,54 @@ Tests: **27 passed** (was 23).
 - Real Render behaviour: build time, memory on Render's instance, health check, HTTPS and custom domain.
 - Ownership of the disk mount, if a disk is ever added.
 - Accuracy of the model and rules on real data: needs the human-labelled TWCS batch.
+
+## 10. Production verification: Streamlit Community Cloud, 2026-12-05
+
+**Deployment:** <https://sentimentanalysisagent.streamlit.app>, built from `main` at commit **`8ca399b`** (the Intelligence Lab merge). Local `main` and `origin/main` were both at `8ca399b`.
+
+**How it was tested:** `scripts/smoke_e2e.py --url https://sentimentanalysisagent.streamlit.app`, using headless Chrome 158 and Playwright 1.65.3 on a Windows laptop with Intel UHD integrated graphics.
+- The script opens the **public top-level URL**, waits for Community Cloud's wrapper, finds the app iframe (`/~/+/`) and runs every check inside it.
+- A sleeping app is woken with the platform's own button. During these runs the app was already awake, so that path was not exercised.
+- A separate script ran the same checks earlier the same day at 390 px instead of 375 px, and also measured the Sentinel Core over a longer settle time.
+
+| Check | Result |
+|---|---|
+| All 9 pages | **Pass**: every page shows its Lab heading, with 0 exceptions and its expected charts or tables |
+| Explorer search (`INC0010000`) | **Pass**: "1 of 1,000 tickets" |
+| Analyse text (4 inputs) | **Pass**: 4 results, both "Highly unsatisfied" and "Positive" present; a Markdown/image payload is shown as plain text and no external image is requested; VADER baseline badge shown |
+| Theme switch | **Pass**: dark mode applies and persists on a fresh load of another page; the original theme is restored afterwards |
+| Model evaluation | **Pending, as intended**: "awaiting human labels" and no accuracy figure shown |
+| Mobile layout | **Pass**: no page-level horizontal overflow on any of the 9 pages at 375 px (smoke test) and at 390 px (earlier run) |
+| Cross-origin requests made by the app's own code | **0** |
+
+**Measurements** (the app was already awake for all of them; they vary with the network and the machine):
+- **First load:** 12.3 s and 12.9 s in the two smoke runs, and 15.0 s in the earlier run. Each figure runs from the top-level request until the app frame was idle with its sidebar visible.
+- **Page switches:** 1.2–2.3 s, and Analyse text 4.4 s including scoring. Recurring issues took 2.3 s because its clustering was already cached by earlier visits.
+- **Sentinel Core:** headless Chrome on integrated graphics; this is measured, not asserted.
+  - Earlier run, after a settle time: 60.7 fps at 0.6 ms per frame.
+  - Smoke run, measured straight after first load while the charts were still rendering: 45.7 fps at 0.76 ms per frame. The first smoke run measured 10.7 fps at 1.67 ms per frame in the same window.
+  - For comparison, the local server under the same script gave 43.7–56.0 fps at 0.65 ms per frame.
+
+**Where cross-origin requests come from.** The script records which document made each request:
+
+| Source | Requests | Our code? |
+|---|---|---|
+| The app document (`/~/+/` frame) | none | yes: this is the app's own code, and it makes no cross-origin requests |
+| The app frame, injected by the platform | `data.streamlit.io/metrics.json` and a `webhooks.fivetran.com` webhook (Streamlit usage telemetry). These are sent although `.streamlit/config.toml` sets `gatherUsageStats = false`, so the platform overrides that setting | no |
+| The Community Cloud wrapper page | Google Tag Manager, Google Analytics, DoubleClick, Segment, Heap, Statuspage (`*.statuspage.io`, `www.streamlitstatus.com`), `share.streamlit.io`, GitHub avatars | no |
+
+So the **hosted page as a whole does make third-party requests**. Only the app's own code makes none, as in the local and Docker deployments, where the same script finds 0 cross-origin requests of any kind. On Community Cloud, the script fails on any cross-origin request from the app frame except the two telemetry hosts above, which it reports separately. Wrapper requests are reported, not failed.
+
+**Platform limitations (free Community Cloud):**
+- **Sleep:** the app sleeps after 12 hours without traffic. The next visitor sees the platform's "Yes, get this app back up!" page; after clicking it, the app was back in about 45 s (observed once on 2026-12-05).
+- **First visit to Recurring issues:** about 8 s (7.8 s measured locally) while TF-IDF + k-means clustering runs. It is cached for later visits until the app restarts or sleeps.
+- **The direct app-frame URL is unreliable.** Shortly after the wake-up on 2026-12-05, `https://sentimentanalysisagent.streamlit.app/~/+/` answered **HTTP 400**, to both `curl` and Chrome, while the top-level page worked. Later the same day it answered 200 again. The cause is the platform's and was not investigated further. The public top-level URL is the supported entry point, and the smoke test now uses only that.
+- **Telemetry:** the platform and wrapper telemetry described above can't be turned off on the free tier.
+- **No accuracy figures yet.** Accuracy of the model and the rule layer still needs the human-labelled TWCS batch. Until the annotation is complete, the Model evaluation page stays pending.
+
+**Evidence** (git-ignored and regenerated by the script):
+- `reports/verification/smoke_production.json` and `smoke_local.json`: full results;
+- `reports/verification/screens/production/`: one screenshot per page, the dark About page and the phone-width About page;
+- `reports/verification/screens/local/`: the local run.
+
+The local run against the same commit also passes fully, with 0 cross-origin requests.
