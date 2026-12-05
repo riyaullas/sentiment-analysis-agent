@@ -258,3 +258,21 @@ Run on the real files without printing any tweet text or label. Only counts and 
   - a three-cue complaint shows "3 intensity cues fired" with its chips;
   - a Japanese message shows the not-English caveat with its label unchanged.
 - **Not deployed:** production still runs `main` (rules v1.1).
+
+### Phase 8 deployment (2026-12-05, `e9ddf64`)
+- **Merge and deploy:** `feature/phase8-model-improvement` was fast-forwarded into `main` (`c34219b` → `e9ddf64`) after 206 tests passed, then pushed. The app was rebooted from the Community Cloud dashboard.
+- **Smoke test** (`scripts/smoke_e2e.py` against the public URL):
+  - 9/9 pages ok, 0 exceptions, 1.2–3.7 s per page; first load 12.0 s;
+  - no overflow at 375 px;
+  - 0 cross-origin requests from the app's code;
+  - `all_ok: true`.
+- **Console errors:** 17, all the wrapper's usual 404/403 entries.
+- **About:** shows rule layer `dissatisfaction-rules-v1.2` and the threshold "1 decisive cue or ≥ 3 supporting cues". Live analysis runs on VADER (the low-memory fallback), as before.
+- **Analyse:**
+  - an ordinary two-cue complaint stays Negative, with the v1.2 explanation;
+  - a VADER-neutral threat to switch is flagged Needs review and keeps its label (Needs review unchanged);
+  - a Japanese message shows the not-English caveat and keeps its label.
+- **Model evaluation:**
+  - "Awaiting human labels"; A1 0 / 500 and A2 0 / 500; agreement Pending;
+  - no accuracy or κ value shown.
+- **Tracker:** follow-up order is ITSM priority then SLA (1 - Critical first); no errors.
