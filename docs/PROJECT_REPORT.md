@@ -88,6 +88,29 @@ The datasets are locked. No new datasets were sought.
   | negative | 3,277 |
   | highly unsatisfied | 526 |
 
+### 3.1a TWCS in ServiceNow: the full real dataset
+
+Every eligible TWCS conversation, **786,846 records**, became an incident in a ServiceNow Personal Developer Instance. Each record is a conversation opened by a customer and answered by a support account; the frozen evaluation batch is excluded.
+
+- **Import:** a staging table and transform map, with business rules on. 16 parts, **0 errors**.
+- **Verification:** every incident was compared field by field with the source.
+- **Scoring:** 1,573,692 predictions with the same model and rules v1.2.
+  - About 1 million of them were run on a Colab GPU using the app's own scoring code.
+  - They are identical to the laptop's results on 2,000 calibration texts and on 54,528 overlapping texts.
+- **Customer sentiment** (model predictions, not ground truth):
+
+  | Category | Share |
+  |---|---|
+  | Negative | 53.8% |
+  | Neutral | 25.5% |
+  | Positive | 12.1% |
+  | Highly unsatisfied | 8.6% |
+
+  That is **62.3% dissatisfied**, consistent with the 6,000-tweet sample.
+- **Privacy:** the records stay private (`data/`); only aggregates are reported.
+
+Details, the problems fixed (encoding, emoji field limits, a missing index) and the app's behaviour at this scale are in [ITSM_PLATFORM.md](ITSM_PLATFORM.md).
+
 ### 3.2 Synthetic ITSM tickets: demonstration only
 
 - **What:** 1,000 ServiceNow-style incidents from a seeded, deterministic generator ([synthetic_tickets.md](synthetic_tickets.md)), with 3 injected incident waves.
@@ -270,13 +293,19 @@ Both are in [VERIFICATION.md](VERIFICATION.md).
 - **"Highly unsatisfied" is a judgement about escalation,** so lower human agreement is expected on it.
 - **v1.2 misses more severe cases than v1.1** (a recall cost).
 - **Synthetic tickets** demonstrate the workflow. Ticket-domain performance is not measured.
+- **The 786,846 real TWCS incidents** go through ServiceNow and the pipeline, but TWCS has no category, priority, state or SLA, so the ITSM-specific analytics have nothing to work with.
+- **At that scale (local mode),** two pages fail without code changes:
+  - Recurring issues runs out of memory;
+  - the Trends anomaly cards need a subcategory.
+
+  Several page labels also assume the synthetic demo ([ITSM_PLATFORM.md](ITSM_PLATFORM.md) §6).
 - **TWCS** is from 2017, dominated by large consumer brands, and limited to single opening tweets without conversation context.
 - **Free hosting:**
   - the app sleeps after 12 hours (about 45 s to wake);
   - platform telemetry runs on the hosted page;
   - the first clustering visit is slow.
 - **Licensing:**
-  - TWCS is non-commercial; mentor confirmation of public aggregate use is still to be recorded;
+  - TWCS is non-commercial; the user reported mentor approval on 2026-12-16 (the written reply is not in the repository);
   - the repository has no code licence yet.
 
 ## 11. Future scope
@@ -290,7 +319,7 @@ Both are in [VERIFICATION.md](VERIFICATION.md).
 - a multilingual model for non-English text (memory cost: a second ~1 GB model);
 - a validated sarcasm component;
 - fine-tuning on human-labelled data;
-- a real ITSM data source, which would need its own evaluation;
+- adapting the dashboards to real records without ITSM fields: a sparse or sampled grouping for Recurring issues, and data-aware labels;
 - paid hosting for live RoBERTa analysis.
 
 ## References

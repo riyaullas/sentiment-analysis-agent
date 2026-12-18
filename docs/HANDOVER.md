@@ -105,7 +105,8 @@ export-public ─► app_data/ (synthetic demo DB + aggregate-only TWCS summary)
   Both cost money and need the user's approval.
 
 ## 10. Remaining tasks (in order)
-1. **Mentor:** confirm that public, non-commercial use of TWCS aggregates is acceptable.
+1. ~~**Mentor:** confirm that public, non-commercial use of TWCS aggregates is acceptable.~~ Reported approved by the user on 2026-12-16 (`docs/twcs_provenance.md` §5).
+   - The full TWCS set (786,846 records) has been imported into ServiceNow and scored privately; see `docs/ITSM_PLATFORM.md`.
 2. **User:** choose a code licence and add a `LICENSE` file.
 3. **Human annotation** of `twcs_batch_20261130`, using `docs/ANNOTATION_HANDOVER.md` and `docs/annotation_guidelines.md`.
    - As of 2026-12-05 it is **not started**: 0/500 labels for A1 and 0/500 for A2.

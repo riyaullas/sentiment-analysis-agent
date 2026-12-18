@@ -1,6 +1,6 @@
 # Project Finalisation Checklist
 
-**Status: 2026-12-05.** The application is feature-complete. Phase 8 (rules v1.2) is deployed and verified, and the documentation is pushed (`5e7d974`). No further development phase is planned.
+**Status: 2026-12-18.** The full TWCS set has been imported into ServiceNow and scored ([ITSM_PLATFORM.md](ITSM_PLATFORM.md)); the user reported mentor approval of TWCS use on 2026-12-16 (Decision B). **Earlier status, 2026-12-05:** the application is feature-complete. Phase 8 (rules v1.2) is deployed and verified, and the documentation is pushed (`5e7d974`). No further development phase is planned.
 
 **Three decisions remain open:**
 1. the code licence;
@@ -20,6 +20,7 @@ Nothing in this file records an approval that has not been given.
 | Public data boundary | Only `app_data/` is public: synthetic data and aggregates. `data/` is git-ignored and enforced by a test |
 | Human-evaluation workflow, ready to run | [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md), [ANNOTATION_HANDOVER.md](ANNOTATION_HANDOVER.md); batch frozen; `annotation-status`, `evaluate` |
 | AI-reference check (Phase 7) and rule improvement (Phase 8) | [PROJECT_REPORT.md](PROJECT_REPORT.md) §6–7, [MODEL_IMPROVEMENT.md](MODEL_IMPROVEMENT.md); labelled as agreement with Claude, not accuracy |
+| Real TWCS records in an actual ITSM platform | [ITSM_PLATFORM.md](ITSM_PLATFORM.md): 786,846 incidents in a ServiceNow PDI, 0 transform errors, every incident verified; 1,573,692 predictions (private) |
 | Report, demo script, README | [PROJECT_REPORT.md](PROJECT_REPORT.md), [DEMO_SCRIPT.md](DEMO_SCRIPT.md), [README](../README.md) |
 
 ## 2. Decision A: code licence
@@ -51,6 +52,8 @@ Nothing in this file records an approval that has not been given.
 4. Run the tests, commit and push.
 
 ## 3. Decision B: TWCS use confirmation
+
+**Update 2026-12-18:** the user reported on 2026-12-16 that the mentor approved full-dataset use in the private ServiceNow instance and public display of aggregates only. See [twcs_provenance.md](twcs_provenance.md) §5. The mentor's written reply is kept by the user. The text below is kept as the original checklist.
 
 **Recorded facts** ([twcs_provenance.md](twcs_provenance.md)):
 - The Kaggle page showed **CC BY-NC-SA 4.0** (captured 2026-11-27).

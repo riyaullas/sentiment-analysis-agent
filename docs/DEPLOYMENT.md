@@ -179,7 +179,7 @@ Then confirm on GitHub that no `data/`, `*.csv`, `*.parquet` or `.env` files are
 - [ ] Error details are hidden from visitors (`showErrorDetails = "none"`).
 - [ ] No secrets in the repository. If any are added later, use Render **Environment** variables.
 - [ ] The licence notice for TWCS (CC BY-NC-SA 4.0, non-commercial) is shown on the About and Research pages.
-- [ ] **Mentor has confirmed** that public, non-commercial internship use of TWCS aggregates is acceptable (still open).
+- [x] **Mentor has confirmed** that public, non-commercial internship use of TWCS aggregates is acceptable (reported by the user on 2026-12-16; see `docs/twcs_provenance.md` §5).
 - [ ] The Docker image runs as non-root, and app code and data are read-only for the app user (verified).
 - [ ] Visitor text is rendered as plain text, never as markdown or HTML (verified).
 - [ ] `pip-audit` reports no known vulnerabilities (verified on 2026-12-01; re-run before release).

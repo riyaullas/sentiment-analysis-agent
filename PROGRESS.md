@@ -548,3 +548,22 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
   - mentor confirmation of TWCS non-commercial use;
   - the human annotation (0/500).
 - **Tests:** 206 passed.
+
+## 2026-12-16 to 2026-12-18: real TWCS records in ServiceNow, scored in full
+- **Requirement:** the mentor asked for real records in an actual ITSM platform, as many as the dataset holds. Approval was reported by the user on 2026-12-16.
+- **Built:** 786,846 incident records, one per customer-opened TWCS conversation. The 500-tweet evaluation batch is excluded. Records are private under `data/twcs_servicenow/`.
+- **ServiceNow PDI:**
+  - pilot of 18 records, then 16 parts;
+  - 786,846 incidents, 0 transform errors, every incident verified against the source.
+- **Fixed in the platform:** CSV encoding (switched to XLSX), emoji overflow in staging and in the 160-character short description (2,739 corrected), and a missing index on `task.correlation_id` (about 10× faster).
+- **Scored:** 1,573,692 predictions in `data/db/twcs_servicenow.db`.
+  - 592,128 were scored on the laptop's CPU and 981,564 on a Colab T4 GPU, using the app's own engine.
+  - The GPU results are identical to the laptop's on 2,000 calibration texts and on 54,528 overlapping texts.
+- **Customer sentiment** (predictions): 62.3% dissatisfied and 8.6% highly unsatisfied.
+- **Data fix:** timestamps are stored as naive UTC. A trailing `Z` had broken the app's date arithmetic; the converter and the private database were updated. The instants are unchanged.
+- **App check (local, full set):** Overview, Tracker, Explorer and the other pages work.
+  - Recurring issues runs out of memory (dense TF-IDF on 786,846 texts).
+  - The Trends anomaly cards fail, because TWCS has no subcategory.
+  - Several labels assume the synthetic demo.
+  - These are recorded, not fixed: fixing them needs app code changes.
+- **Docs:** new `docs/ITSM_PLATFORM.md`; README, PROJECT_REPORT, FINALISATION, HANDOVER and twcs_provenance updated. No app code, model, rules, public data or evaluation files were changed.
