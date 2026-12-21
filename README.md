@@ -14,7 +14,7 @@ An AI proof of concept for **ITSM ticket and customer-feedback sentiment analyti
   - weekly trends with robust anomaly flags;
   - SLA and reopen comparisons.
 - **Real-data research:** the model applied to a random sample of 6,000 real customer tweets (TWCS, Kaggle).
-- **Real records in an actual ITSM platform:** all 786,846 eligible TWCS customer-support conversations were imported as incidents into a ServiceNow developer instance, verified field by field, and scored (1,573,692 predictions). Private: aggregates only, see [docs/ITSM_PLATFORM.md](docs/ITSM_PLATFORM.md).
+- **Real records in an actual ITSM platform:** all 786,846 eligible TWCS customer-support conversations were imported as incidents into a ServiceNow developer instance, verified field by field, exported back through the ServiceNow REST API, and loaded from that export into the app's private database and scored (1,573,692 predictions). Private: aggregates only, see [docs/ITSM_PLATFORM.md](docs/ITSM_PLATFORM.md).
 - **Evaluation:** a blinded two-annotator workflow (Cohen's κ, macro-F1, Wilson intervals). **Human labelling has not started (0/500 per annotator), so no human-validated accuracy exists yet.**
 
 **Start here:**

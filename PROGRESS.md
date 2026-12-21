@@ -567,3 +567,11 @@ Branch `feature/phase6-human-evaluation`, not merged or deployed. No model, rule
   - Several labels assume the synthetic demo.
   - These are recorded, not fixed: fixing them needs app code changes.
 - **Docs:** new `docs/ITSM_PLATFORM.md`; README, PROJECT_REPORT, FINALISATION, HANDOVER and twcs_provenance updated. No app code, model, rules, public data or evaluation files were changed.
+
+## 2026-12-21: the app's TWCS data now comes from ServiceNow
+- **Exported:** all 786,846 TWCS incidents through the ServiceNow REST Table API, in 787 count-checked ranges. Private file `data/twcs_servicenow/export/servicenow_incidents_full.ndjson.gz`, sha256 `8da52e34…`.
+  - A first attempt that paged with "greater than the last ID" returned repeated pages, so it was discarded.
+  - The laptop slept on battery mid-export; the run resumed after sign-in.
+- **Checked:** 0 field differences from the imported files. The ingest CSV built from the export is byte-identical to the one the predictions were scored from.
+- **Switched:** `settings_twcs.yaml` now reads `ingest/twcs_tickets_from_servicenow.csv`. `ingest-tickets` reloaded 786,846 tickets, and `score` had nothing pending.
+- **Docs:** `docs/ITSM_PLATFORM.md` §4a. No app code, model, rules or public data changed.

@@ -1,6 +1,6 @@
 # Real TWCS records in an actual ITSM platform (ServiceNow)
 
-**Status: 2026-12-18.** Every eligible customer-support conversation in the real TWCS dataset, **786,846 records**, was created as an incident in a ServiceNow Personal Developer Instance (PDI). Every incident was checked field by field against the source. All 786,846 were then scored by the Sentiment Analysis Agent: 1,573,692 predictions, two per record.
+**Status: 2026-12-21.** The app's TWCS data now comes **from ServiceNow**: all incidents were exported through the REST API and the app's tickets were rebuilt from that export (§4a). Every eligible customer-support conversation in the real TWCS dataset, **786,846 records**, was created as an incident in a ServiceNow Personal Developer Instance (PDI). Every incident was checked field by field against the source. All 786,846 were then scored by the Sentiment Analysis Agent: 1,573,692 predictions, two per record.
 
 This answers the mentor's requirements:
 - use an actual ITSM platform;
@@ -110,6 +110,26 @@ That leaves **786,846 records**. The evaluation batch stays independent: none of
 - The app's database requires a category, so it holds the explicit marker `Not available (TWCS)`.
 - Timestamps are stored as naive UTC (`2017-11-17T13:21:07`), like the demo data. The first load wrote a trailing `Z`, which made the app's date arithmetic fail; it was rewritten without the marker. The times are the same instants.
 
+## 4a. Back out of ServiceNow: the app reads the exported incidents (2026-12-21)
+
+The flow is **ServiceNow → export → Sentiment Analysis Agent**:
+- **Export:** every incident whose Correlation ID starts with `TWCS-` was read through the REST Table API.
+  - Fetched in 787 fixed ranges of up to 1,000 Correlation IDs, each checked for exactly the expected count and no duplicates.
+  - The REST interface keeps emoji intact; the CSV list export doesn't.
+  - Saved privately as `export/servicenow_incidents_full.ndjson.gz` (786,846 records, 72 MB, sha256 `8da52e34…`).
+- **Checks** (`ingest_from_servicenow_export.py`):
+  - all 786,846 Correlation IDs match the private key;
+  - opened time, description, short description (after the §3 correction), company and channel differ from the imported files in **0** records;
+  - ServiceNow's own defaults are the same on every record (State New, Priority 4, Impact 3, Urgency 3, Category "inquiry"), so they carry no information.
+- **App data:** the ticket-ingest CSV is now built from the export (`ingest/twcs_tickets_from_servicenow.csv`), and `settings_twcs.yaml` points to it.
+  - It is byte-identical to the CSV the predictions were computed from (same sha256), so all 1,573,692 stored predictions describe the exported text.
+  - `ingest-tickets` reloaded 786,846 tickets, and `score` reported nothing pending.
+- **Fields:**
+  - The tweet is taken from ServiceNow's Description; ServiceNow's Short description is cut to 160 characters, so it isn't scored.
+  - The only field not taken from ServiceNow is the anonymised TWCS customer ID (`caller_id`), which ServiceNow doesn't hold. It comes from the private key.
+  - The ServiceNow INC number and sys_id of each record are kept in `export/servicenow_number_map_PRIVATE.csv`.
+- **What this is not:** a live connection. The app doesn't call ServiceNow at run time. The records are exported in a batch and then loaded.
+
 ## 5. Scoring
 
 The app scores two texts per record: description and customer comment. That makes **1,573,692 texts**, all with RoBERTa (`cardiffnlp/twitter-roberta-base-sentiment-latest`, revision `3216a57`, pretrained, not fine-tuned) and rules v1.2.
@@ -169,5 +189,5 @@ These are display assumptions of an app built for the demo data. Fixing them, an
 
 1. `data/twcs_servicenow/build_records.py`: the records, the private key, the import parts and `MANIFEST.json`.
 2. `csv_to_xlsx.py`: the upload files. Then the ServiceNow import (pilot steps in `PILOT_IMPORT_STEPS.md`), and `fix_short_descriptions.py` for the correction file.
-3. `make_ingest_csv.py`, then `python -m sentiment_agent init-db` and `ingest-tickets` with `SA_CONFIG=data/twcs_servicenow/settings_twcs.yaml`.
+3. Export the incidents from ServiceNow (REST Table API, §4a), then run `ingest_from_servicenow_export.py`, then `python -m sentiment_agent init-db` and `ingest-tickets` with `SA_CONFIG=data/twcs_servicenow/settings_twcs.yaml`. `make_ingest_csv.py` builds the same CSV from the import files and is kept as a cross-check.
 4. `python -m sentiment_agent score --target tickets` with the same config. Optionally, use the Colab route in `data/twcs_servicenow/colab/`: `export_for_colab.py`, `make_notebook.py`, then `import_colab_results.py`.
