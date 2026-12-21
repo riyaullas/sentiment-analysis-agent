@@ -94,12 +94,16 @@ html[data-sa-theme="dark"] {
 .lab-note { font-size: 0.8rem; color: var(--lab-ink-3); margin: 6px 0 0 0; line-height: 1.45; }
 
 /* ------------------------------------------------------------------ readouts (KPIs) */
-.lab-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--lab-grid); background: var(--lab-panel); }
+.lab-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--lab-grid); background: var(--lab-panel);
+                 container-type: inline-size; }
 .lab-readout { padding: 14px 16px; border-right: 1px solid var(--lab-grid); min-width: 0; }
 .lab-readout:last-child { border-right: 0; }
 .lab-readout .k { font-family: var(--lab-mono); font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lab-ink-3); }
-.lab-readout .v { font-family: var(--lab-display); font-weight: 750; font-size: clamp(1.6rem, 2.6vw, 2.4rem); color: var(--lab-ink);
-                  letter-spacing: -0.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+/* Values stay on one line inside their own card: long numbers such as 786,846 must not run into the next card.
+   The size follows the width of the readout row itself (cqi), not the window, so an open sidebar or narrow pane is handled. */
+.lab-readout .v { font-family: var(--lab-display); font-weight: 750; font-size: clamp(1.1rem, 4.6cqi, 2.4rem); color: var(--lab-ink);
+                  letter-spacing: -0.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums;
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lab-readout .c { font-family: var(--lab-mono); font-size: 0.7rem; color: var(--lab-ink-3); margin-top: 2px; }
 .lab-readout.alert { background: var(--lab-signal-soft); }
 .lab-readout.alert .v { color: var(--lab-signal-ink); }
